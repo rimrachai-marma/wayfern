@@ -27,6 +27,8 @@ class SectionScreen extends ConsumerWidget {
                 selected: state.category,
                 onSelected: viewModel.selectCategory,
               ),
+              // Outside the list, so the gap stays while it scrolls.
+              const SizedBox(height: 12),
               Expanded(
                 child: places.isEmpty
                     ? const EmptyState(
@@ -35,7 +37,7 @@ class SectionScreen extends ConsumerWidget {
                         message: 'Try another category.',
                       )
                     : ListView.separated(
-                        padding: const EdgeInsets.all(20),
+                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
                         itemCount: places.length,
                         separatorBuilder: (_, _) => const SizedBox(height: 14),
                         itemBuilder: (_, i) => DestinationTile(places[i]),

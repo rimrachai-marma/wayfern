@@ -83,6 +83,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   onSelected: _useRecent,
                   onClear: _viewModel.clearHistory,
                 ),
+              // Outside the list, so the gap stays while it scrolls.
+              const SizedBox(height: 12),
               Expanded(
                 child: results.isEmpty
                     ? const EmptyState(
@@ -91,7 +93,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         message: 'Try another word, category or budget.',
                       )
                     : ListView.separated(
-                        padding: const EdgeInsets.all(20),
+                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
                         itemCount: results.length,
                         separatorBuilder: (_, _) => const SizedBox(height: 14),
                         itemBuilder: (_, i) => DestinationTile(
