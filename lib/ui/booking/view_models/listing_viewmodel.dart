@@ -28,6 +28,11 @@ class ListingBooking {
   final int rooms;
   final bool isSaving;
 
+  /// The last day. A package runs for several days; an activity is one day.
+  DateTime get endDate => listing.isHotel
+      ? checkOut
+      : DateTime(checkIn.year, checkIn.month, checkIn.day + listing.days - 1);
+
   int get nights => DateTime.utc(
     checkOut.year,
     checkOut.month,
@@ -103,12 +108,12 @@ class ListingViewModel extends Notifier<ListingBooking> {
       id: 'WF${ref.read(clockProvider)().microsecondsSinceEpoch}',
       destinationId: listing.destinationId,
       checkIn: state.checkIn,
-      checkOut: listing.isHotel ? state.checkOut : state.checkIn,
+      checkOut: state.endDate,
       guests: state.guests,
       rooms: listing.isHotel ? state.rooms : 0,
       total: state.total,
       listingName: listing.name,
-      isActivity: !listing.isHotel,
+      isActivity: listing.kind == ListingKind.activity,
     );
     state = state.copyWith(isSaving: true);
     try {

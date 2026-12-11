@@ -39,6 +39,7 @@ class Booking {
   final String? listingName;
 
   /// An activity happens on [checkIn], for [guests] people, and has no rooms.
+  /// A package also has no rooms, but runs until [checkOut].
   final bool isActivity;
 
   Booking copyWith({bool? cancelled}) => Booking(

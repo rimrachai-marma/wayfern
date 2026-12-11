@@ -52,14 +52,15 @@ class BookingCard extends StatelessWidget {
                       Text(destination.name, style: detail),
                     const SizedBox(height: 4),
                     Text(
-                      booking.isActivity
+                      booking.checkIn == booking.checkOut
                           ? dates.formatShortDate(booking.checkIn)
                           : '${dates.formatShortDate(booking.checkIn)} – '
                                 '${dates.formatShortDate(booking.checkOut)}',
                       style: detail,
                     ),
                     Text(
-                      booking.isActivity
+                      // Activities and packages have no rooms.
+                      booking.rooms == 0
                           ? 'People: ${booking.guests}'
                           : 'Guests: ${booking.guests} · '
                                 'Rooms: ${booking.rooms}',

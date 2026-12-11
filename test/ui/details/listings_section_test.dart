@@ -37,6 +37,27 @@ void main() {
     return Booking.fromJson(jsonDecode(saved.single) as Map<String, dynamic>);
   }
 
+  test('every package has one itinerary entry for each day', () {
+    final packages = sampleListings.where((l) => l.isPackage);
+
+    expect(packages, hasLength(sampleDestinations.length));
+    for (final package in packages) {
+      expect(package.itinerary, hasLength(package.days), reason: package.id);
+    }
+  });
+
+  testWidgets('books a package for several days', (tester) async {
+    final booking = await bookFirst(tester, ListingKind.package);
+    final start = booking.checkIn;
+
+    expect(booking.listingName, 'Phuket Island Escape');
+    expect(booking.isActivity, isFalse);
+    expect(booking.rooms, 0);
+    // Four days, so it ends three days after it starts.
+    expect(booking.checkOut, DateTime(start.year, start.month, start.day + 3));
+    expect(booking.total, 840);
+  });
+
   test('every destination has hotels and activities', () {
     for (final destination in sampleDestinations) {
       for (final kind in ListingKind.values) {

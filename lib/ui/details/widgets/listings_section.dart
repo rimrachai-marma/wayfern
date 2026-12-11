@@ -5,6 +5,7 @@ import 'package:wayfern/ui/booking/widgets/listing_sheet.dart';
 import 'package:wayfern/ui/core/themes/theme_context.dart';
 import 'package:wayfern/ui/core/ui/snackbar.dart';
 import 'package:wayfern/ui/details/view_models/listings_viewmodel.dart';
+import 'package:wayfern/utils/formatters.dart';
 
 /// The hotels or activities at a destination.
 class ListingsSection extends ConsumerWidget {
@@ -39,14 +40,17 @@ class ListingsSection extends ConsumerWidget {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
-              leading: Icon(
-                listing.isHotel
-                    ? Icons.hotel_outlined
-                    : Icons.local_activity_outlined,
-                color: context.colors.primary,
-              ),
+              leading: Icon(switch (listing.kind) {
+                ListingKind.hotel => Icons.hotel_outlined,
+                ListingKind.activity => Icons.local_activity_outlined,
+                ListingKind.package => Icons.luggage_outlined,
+              }, color: context.colors.primary),
               title: Text(listing.name),
-              subtitle: Text('★ ${listing.rating}'),
+              subtitle: Text(
+                listing.isPackage
+                    ? '★ ${listing.rating} · ${pluralize(listing.days, 'day')}'
+                    : '★ ${listing.rating}',
+              ),
               trailing: Text(
                 '\$${listing.price}\n${listing.priceUnit}',
                 textAlign: TextAlign.end,

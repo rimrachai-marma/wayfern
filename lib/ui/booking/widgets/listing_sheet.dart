@@ -88,14 +88,22 @@ class _ListingSheet extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
             Text(listing.description, style: muted),
+            if (listing.isPackage) ...[
+              const SizedBox(height: 12),
+              for (final (i, step) in listing.itinerary.indexed)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text('Day ${i + 1}: $step'),
+                ),
+            ],
             const SizedBox(height: 8),
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: Icon(Icons.date_range, color: context.colors.primary),
               title: Text(
-                listing.isHotel
+                listing.isHotel || listing.isPackage
                     ? '${dates.formatMediumDate(state.checkIn)} – '
-                          '${dates.formatMediumDate(state.checkOut)}'
+                          '${dates.formatMediumDate(state.endDate)}'
                     : dates.formatMediumDate(state.checkIn),
               ),
               trailing: const Icon(Icons.edit_outlined),

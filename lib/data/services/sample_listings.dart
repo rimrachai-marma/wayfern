@@ -2,6 +2,7 @@ import 'package:wayfern/domain/models/listing.dart';
 
 /// Made-up hotels and activities for the demo.
 final sampleListings = <Listing>[
+  ..._packages,
   ..._at(
     'phuket',
     hotels: [
@@ -145,6 +146,181 @@ final sampleListings = <Listing>[
     ],
   ),
 ];
+
+/// One bookable package for each destination.
+final _packages = <Listing>[
+  _package(
+    'phuket',
+    'Phuket Island Escape',
+    420,
+    4.7,
+    'Beaches, boats and the old town.',
+    [
+      'Arrive and settle in by the beach',
+      'Island hopping by boat',
+      'Old town walk and night market',
+      'Free morning, then departure',
+    ],
+  ),
+  _package(
+    'bali',
+    'Bali Culture and Coast',
+    520,
+    4.8,
+    'Temples, rice terraces and surf.',
+    [
+      'Arrive in Ubud',
+      'Rice terrace walk and cooking class',
+      'Temple visits and a dance show',
+      'Move to the coast',
+      'Beach morning, then departure',
+    ],
+  ),
+  _package(
+    'eiffel',
+    'Paris Highlights',
+    380,
+    4.6,
+    'The big sights with time to wander.',
+    [
+      'Arrive and walk along the Seine',
+      'Eiffel Tower and an evening river cruise',
+      'Montmartre, then departure',
+    ],
+  ),
+  _package(
+    'louvre',
+    'Paris Art Weekend',
+    340,
+    4.7,
+    'Museums and quiet cafes.',
+    [
+      'Arrive and explore the Marais',
+      'Guided Louvre highlights',
+      'Orsay Museum, then departure',
+    ],
+  ),
+  _package(
+    'chambord',
+    'Loire Castles Tour',
+    360,
+    4.6,
+    'Three castles by car and bike.',
+    [
+      'Arrive and tour Chambord',
+      'Cycle to Cheverny and Blois',
+      'Vineyard tasting, then departure',
+    ],
+  ),
+  _package(
+    'riviera',
+    'Riviera Coast Break',
+    560,
+    4.7,
+    'Sea views from Nice to Monaco.',
+    [
+      'Arrive in Nice',
+      'Old town and the seafront',
+      'Coastal train to Monaco',
+      'Sailing trip, then departure',
+    ],
+  ),
+  _package(
+    'mont-saint-michel',
+    'Normandy Abbey Trip',
+    210,
+    4.7,
+    'The abbey at low and high tide.',
+    [
+      'Arrive and walk the bay at low tide',
+      'Abbey tour at dawn, then departure',
+    ],
+  ),
+  _package(
+    'cappadocia',
+    'Cappadocia Balloon Break',
+    450,
+    4.9,
+    'Cave hotels and a sunrise flight.',
+    [
+      'Arrive and settle into a cave hotel',
+      'Sunrise balloon flight and valley hike',
+      'Underground city, then departure',
+    ],
+  ),
+  _package(
+    'kyoto',
+    'Kyoto Temples and Tea',
+    600,
+    4.8,
+    'Quiet temples and a tea ceremony.',
+    [
+      'Arrive and stroll through Gion',
+      'Early temple walk',
+      'Tea ceremony and Arashiyama',
+      'Free morning, then departure',
+    ],
+  ),
+  _package(
+    'santorini',
+    'Santorini Sunset Stay',
+    640,
+    4.8,
+    'Caldera views and slow evenings.',
+    [
+      'Arrive and watch the sunset in Oia',
+      'Sunset catamaran cruise',
+      'Volcano and hot springs',
+      'Free morning, then departure',
+    ],
+  ),
+  _package(
+    'maldives',
+    'Maldives Reef Retreat',
+    1100,
+    4.9,
+    'Lagoons, snorkelling and rest.',
+    [
+      'Seaplane transfer and arrival',
+      'Reef snorkelling',
+      'Dolphin cruise',
+      'Free day by the water',
+      'Departure',
+    ],
+  ),
+  _package(
+    'machu-picchu',
+    'Machu Picchu Express',
+    780,
+    4.9,
+    'From Cusco to the citadel.',
+    [
+      'Arrive in Cusco and rest for the altitude',
+      'Sacred Valley tour',
+      'Train and guided Machu Picchu visit',
+      'Return to Cusco, then departure',
+    ],
+  ),
+];
+
+Listing _package(
+  String destinationId,
+  String name,
+  int price,
+  double rating,
+  String description,
+  List<String> itinerary,
+) => Listing(
+  id: '$destinationId-package-0',
+  destinationId: destinationId,
+  kind: ListingKind.package,
+  name: name,
+  price: price,
+  rating: rating,
+  description: description,
+  days: itinerary.length,
+  itinerary: itinerary,
+);
 
 typedef _Entry = (String name, int price, double rating, String description);
 
