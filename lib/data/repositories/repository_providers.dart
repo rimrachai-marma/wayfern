@@ -14,6 +14,8 @@ import 'package:wayfern/data/repositories/location/location_repository.dart';
 import 'package:wayfern/data/repositories/location/location_repository_device.dart';
 import 'package:wayfern/data/repositories/notification/notification_repository.dart';
 import 'package:wayfern/data/repositories/notification/notification_repository_local.dart';
+import 'package:wayfern/data/repositories/review/review_repository.dart';
+import 'package:wayfern/data/repositories/review/review_repository_local.dart';
 import 'package:wayfern/data/repositories/settings/settings_repository.dart';
 import 'package:wayfern/data/repositories/settings/settings_repository_local.dart';
 import 'package:wayfern/data/repositories/weather/weather_repository.dart';
@@ -41,6 +43,10 @@ final settingsRepositoryProvider = Provider<SettingsRepository>(
 
 final weatherRepositoryProvider = Provider<WeatherRepository>(
   (ref) => WeatherRepositoryRemote(service: ref.watch(weatherServiceProvider)),
+);
+
+final reviewRepositoryProvider = NotifierProvider<ReviewRepository, Reviews>(
+  ReviewRepositoryLocal.new,
 );
 
 final bookingRepositoryProvider =

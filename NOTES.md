@@ -40,11 +40,12 @@ Favorites and bookings are still saved only on the device.
 - Wishlist, notifications, profile
 - Settings with light and dark themes
 - Current weather and a 5-day forecast for each destination, from [Open-Meteo](https://open-meteo.com) (free for non-commercial use)
+- Reviews for each destination: read sample reviews and write, edit or delete your own (saved on the device)
 
 ## Not built yet
 
 Google, Apple, phone and biometric login; trip planner; hotels, packages and
-activities; community feed; chat; reviews; transport; real payments;
+activities; community feed; chat; transport; real payments;
 push notifications; offline sync.
 
 ## Architecture

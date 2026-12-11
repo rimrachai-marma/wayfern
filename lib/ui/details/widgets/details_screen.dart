@@ -13,6 +13,7 @@ import 'package:wayfern/ui/core/ui/photo.dart';
 import 'package:wayfern/ui/core/ui/snackbar.dart';
 import 'package:wayfern/ui/details/view_models/details_viewmodel.dart';
 import 'package:wayfern/ui/details/widgets/location_map.dart';
+import 'package:wayfern/ui/details/widgets/reviews_section.dart';
 import 'package:wayfern/ui/details/widgets/travel_info.dart';
 import 'package:wayfern/ui/details/widgets/weather_section.dart';
 
@@ -92,6 +93,8 @@ class DetailsScreen extends ConsumerWidget {
                 TravelInfo(destination),
                 const _Heading('Location'),
                 LocationMap(destination),
+                const _Heading('Reviews'),
+                ReviewsSection(destination.id),
                 if (nearby.isNotEmpty) ...[
                   _Heading('More in ${destination.country}'),
                   for (final place in nearby)
