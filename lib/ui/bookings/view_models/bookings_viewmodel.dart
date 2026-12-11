@@ -23,6 +23,13 @@ class BookingsViewModel extends Notifier<List<BookingItem>> {
     ];
   }
 
-  Future<void> cancel(String id) =>
-      ref.read(bookingRepositoryProvider.notifier).cancel(id);
+  /// Returns false when the change could not be saved.
+  Future<bool> cancel(String id) async {
+    try {
+      await ref.read(bookingRepositoryProvider.notifier).cancel(id);
+      return true;
+    } on Exception {
+      return false;
+    }
+  }
 }

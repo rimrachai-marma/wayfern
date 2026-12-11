@@ -60,8 +60,15 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
   }
 
   Future<void> _confirm() async {
-    await _viewModel.confirm();
+    final saved = await _viewModel.confirm();
     if (!mounted) return;
+    if (!saved) {
+      showMessage(
+        context,
+        'Could not save. Check your internet and try again.',
+      );
+      return;
+    }
     await showDialog<void>(
       context: context,
       barrierDismissible: false,

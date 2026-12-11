@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/misc.dart';
 import 'package:wayfern/data/repositories/auth/auth_repository_supabase.dart';
+import 'package:wayfern/data/repositories/booking/booking_repository_supabase.dart';
 import 'package:wayfern/data/repositories/repository_providers.dart';
 import 'package:wayfern/data/services/geocoding_service.dart';
 import 'package:wayfern/data/services/local_storage_service.dart';
@@ -21,6 +22,7 @@ List<Override> createOverrides({
     if (supabase != null) ...[
       supabaseServiceProvider.overrideWithValue(supabase),
       authRepositoryProvider.overrideWith(AuthRepositorySupabase.new),
+      bookingRepositoryProvider.overrideWith(BookingRepositorySupabase.new),
     ],
     if (locationService != null)
       locationServiceProvider.overrideWithValue(locationService),

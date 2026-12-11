@@ -55,15 +55,17 @@ valid email can log in.
 }
 ```
 
-4. Start the app with it:
+4. Run [`supabase/bookings.sql`](supabase/bookings.sql) in the SQL Editor too,
+   so bookings are saved to each user's account.
+5. Start the app with it:
 
 ```bash
 flutter run -d chrome --dart-define-from-file=supabase.env.json
 ```
 
 Supabase then handles login, registration, password reset and the destination
-list. Favorites and bookings are still saved only on the device. This setup has
-not been tested against a live project yet.
+list, and keeps each user's bookings. Guests' bookings, favorites, trips and
+reviews are saved only on the device.
 
 ## Learning: connect with a REST API
 

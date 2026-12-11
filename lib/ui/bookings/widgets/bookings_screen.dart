@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/ui/bookings/view_models/bookings_viewmodel.dart';
 import 'package:wayfern/ui/bookings/widgets/booking_card.dart';
 import 'package:wayfern/ui/core/ui/empty_state.dart';
+import 'package:wayfern/ui/core/ui/snackbar.dart';
 
 class BookingsScreen extends ConsumerWidget {
   const BookingsScreen({super.key});
@@ -24,8 +25,10 @@ class BookingsScreen extends ConsumerWidget {
         ],
       ),
     );
-    if (confirmed ?? false) {
-      await ref.read(bookingsViewModelProvider.notifier).cancel(id);
+    if (!(confirmed ?? false)) return;
+    final saved = await ref.read(bookingsViewModelProvider.notifier).cancel(id);
+    if (!saved && context.mounted) {
+      showMessage(context, 'Could not cancel. Check your internet.');
     }
   }
 

@@ -8,7 +8,8 @@ import 'package:wayfern/ui/core/themes/theme_context.dart';
 import 'package:wayfern/ui/core/ui/snackbar.dart';
 import 'package:wayfern/utils/formatters.dart';
 
-/// Books a hotel or activity. Returns true once booked.
+/// Books a hotel or activity. Returns true once booked, false if saving failed
+/// and null if the sheet was just closed.
 Future<bool?> showListingSheet(BuildContext context, Listing listing) {
   return showModalBottomSheet<bool>(
     context: context,
@@ -57,8 +58,10 @@ class _ListingSheet extends ConsumerWidget {
   }
 
   Future<void> _book(BuildContext context, WidgetRef ref) async {
-    await ref.read(listingViewModelProvider(listing).notifier).book();
-    if (context.mounted) Navigator.pop(context, true);
+    final saved = await ref
+        .read(listingViewModelProvider(listing).notifier)
+        .book();
+    if (context.mounted) Navigator.pop(context, saved);
   }
 
   @override

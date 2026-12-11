@@ -42,4 +42,15 @@ class SupabaseService {
 
   Future<List<Map<String, dynamic>>> fetchDestinations() =>
       _client.from('destinations').select();
+
+  /// The logged-in user's bookings, newest first. Row level security in the
+  /// database keeps other people's rows out.
+  Future<List<Map<String, dynamic>>> fetchBookings() =>
+      _client.from('bookings').select().order('created_at', ascending: false);
+
+  Future<void> insertBooking(Map<String, dynamic> row) =>
+      _client.from('bookings').insert(row);
+
+  Future<void> cancelBooking(String id) =>
+      _client.from('bookings').update({'cancelled': true}).eq('id', id);
 }

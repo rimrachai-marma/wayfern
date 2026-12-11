@@ -15,9 +15,13 @@ class ListingsSection extends ConsumerWidget {
 
   Future<void> _open(BuildContext context, Listing listing) async {
     final booked = await showListingSheet(context, listing);
-    if (booked == true && context.mounted) {
-      showMessage(context, '${listing.name} is saved under Bookings');
-    }
+    if (booked == null || !context.mounted) return;
+    showMessage(
+      context,
+      booked
+          ? '${listing.name} is saved under Bookings'
+          : 'Could not save. Check your internet and try again.',
+    );
   }
 
   @override

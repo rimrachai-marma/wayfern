@@ -93,9 +93,10 @@ class BookingViewModel extends Notifier<BookingState> {
     return Quote.isValidCoupon(code);
   }
 
-  Future<void> confirm() async {
+  /// Returns false when the booking could not be saved.
+  Future<bool> confirm() async {
     // Ignore repeat taps while saving.
-    if (state.isSaving) return;
+    if (state.isSaving) return false;
     final booking = Booking(
       id: 'WF${ref.read(clockProvider)().microsecondsSinceEpoch}',
       destinationId: destination.id,
@@ -108,6 +109,9 @@ class BookingViewModel extends Notifier<BookingState> {
     state = state.copyWith(isSaving: true);
     try {
       await ref.read(bookingRepositoryProvider.notifier).add(booking);
+      return true;
+    } on Exception {
+      return false;
     } finally {
       if (ref.mounted) state = state.copyWith(isSaving: false);
     }

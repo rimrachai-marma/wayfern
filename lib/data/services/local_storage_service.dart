@@ -34,6 +34,7 @@ class SharedPreferencesStorageService implements LocalStorageService {
     'recentlyViewed',
     'recentSearches',
     'bookings',
+    'accountBookings',
     'manualLocation',
     'themeMode',
     'reviews',

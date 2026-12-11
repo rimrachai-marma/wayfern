@@ -95,9 +95,10 @@ class ListingViewModel extends Notifier<ListingBooking> {
   void setRooms(int value) =>
       state = state.copyWith(rooms: value.clamp(1, maxRooms));
 
-  Future<void> book() async {
+  /// Returns false when the booking could not be saved.
+  Future<bool> book() async {
     // Ignore repeat taps while saving.
-    if (state.isSaving) return;
+    if (state.isSaving) return false;
     final booking = Booking(
       id: 'WF${ref.read(clockProvider)().microsecondsSinceEpoch}',
       destinationId: listing.destinationId,
@@ -112,6 +113,9 @@ class ListingViewModel extends Notifier<ListingBooking> {
     state = state.copyWith(isSaving: true);
     try {
       await ref.read(bookingRepositoryProvider.notifier).add(booking);
+      return true;
+    } on Exception {
+      return false;
     } finally {
       if (ref.mounted) state = state.copyWith(isSaving: false);
     }
