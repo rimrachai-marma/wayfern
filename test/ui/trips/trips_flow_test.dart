@@ -57,6 +57,13 @@ void main() {
     await tap(tester, find.byIcon(Icons.favorite));
     expect(storage.values['trips'].toString(), contains('kyoto'));
 
+    await tap(tester, find.byTooltip('Edit trip'));
+    await tester.enterText(find.byType(TextField), 'Japan in autumn');
+    await tester.pump();
+    await tap(tester, find.text('Save changes'));
+    expect(find.text('Japan in autumn'), findsWidgets);
+    expect(storage.values['trips'].toString(), contains('kyoto'));
+
     await tap(tester, find.byTooltip('Edit stop'));
     await tap(tester, find.text('Remove'));
     expect(find.byTooltip('Edit stop'), findsNothing);

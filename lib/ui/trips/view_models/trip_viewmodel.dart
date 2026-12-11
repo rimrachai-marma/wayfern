@@ -50,6 +50,12 @@ class TripViewModel extends Notifier<TripState?> {
     ];
   }
 
+  Future<void> edit({
+    required String name,
+    required DateTime start,
+    required DateTime end,
+  }) => _update((trip) => trip.edit(name: name.trim(), start: start, end: end));
+
   Future<void> addStop(int day, String destinationId) =>
       _update((trip) => trip.addStop(day, destinationId));
 

@@ -26,6 +26,37 @@ void main() {
     expect(trip.stopCount, 0);
   });
 
+  test('keeps every place when the trip gets shorter', () {
+    final planned = trip
+        .addStop(0, 'bali')
+        .addStop(1, 'kyoto')
+        .addStop(2, 'bali')
+        .addStop(2, 'phuket');
+
+    final shorter = planned.edit(
+      name: 'Short',
+      start: DateTime(2027, 3),
+      end: DateTime(2027, 3, 2),
+    );
+
+    expect(shorter.id, planned.id);
+    expect(shorter.name, 'Short');
+    expect(shorter.days, [
+      ['bali'],
+      ['kyoto', 'bali', 'phuket'],
+    ]);
+  });
+
+  test('adds empty days when the trip gets longer', () {
+    final longer = trip
+        .addStop(2, 'bali')
+        .edit(name: 'Long', start: trip.start, end: DateTime(2027, 1, 3));
+
+    expect(longer.days, hasLength(5));
+    expect(longer.days[2], ['bali']);
+    expect(longer.days[4], isEmpty);
+  });
+
   test('survives saving and loading', () {
     final loaded = Trip.fromJson(trip.addStop(2, 'phuket').toJson());
     expect(loaded.start, trip.start);

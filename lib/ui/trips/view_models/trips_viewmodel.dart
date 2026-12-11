@@ -25,13 +25,7 @@ class TripsViewModel extends Notifier<List<Trip>> {
     required DateTime start,
     required DateTime end,
   }) {
-    final length =
-        DateTime.utc(
-          end.year,
-          end.month,
-          end.day,
-        ).difference(DateTime.utc(start.year, start.month, start.day)).inDays +
-        1;
+    final length = Trip.lengthOf(start, end);
     final id = 'trip${ref.read(clockProvider)().microsecondsSinceEpoch}';
     unawaited(
       ref

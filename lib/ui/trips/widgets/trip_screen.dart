@@ -4,12 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/domain/models/destination.dart';
+import 'package:wayfern/domain/models/trip.dart';
 import 'package:wayfern/routing/routes.dart';
 import 'package:wayfern/ui/core/themes/theme_context.dart';
 import 'package:wayfern/ui/core/ui/empty_state.dart';
 import 'package:wayfern/ui/core/ui/photo.dart';
 import 'package:wayfern/ui/trips/view_models/trip_viewmodel.dart';
 import 'package:wayfern/ui/trips/widgets/place_picker_sheet.dart';
+import 'package:wayfern/ui/trips/widgets/trip_sheet.dart';
 
 class TripScreen extends ConsumerWidget {
   const TripScreen({required this.tripId, super.key});
@@ -36,6 +38,20 @@ class TripScreen extends ConsumerWidget {
     if (confirmed != true || !context.mounted) return;
     unawaited(viewModel.delete());
     context.pop();
+  }
+
+  Future<void> _edit(
+    BuildContext context,
+    TripViewModel viewModel,
+    Trip trip,
+  ) async {
+    final details = await showTripSheet(context, trip: trip);
+    if (details == null) return;
+    await viewModel.edit(
+      name: details.name,
+      start: details.start,
+      end: details.end,
+    );
   }
 
   Future<void> _addPlace(
@@ -67,6 +83,11 @@ class TripScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(state.trip.name),
         actions: [
+          IconButton(
+            tooltip: 'Edit trip',
+            icon: const Icon(Icons.edit_outlined),
+            onPressed: () => _edit(context, viewModel, state.trip),
+          ),
           IconButton(
             tooltip: 'Delete trip',
             icon: const Icon(Icons.delete_outline),

@@ -19,6 +19,15 @@ class Trip {
 
   static const maxDays = 30;
 
+  /// How many days a trip from [start] to [end] covers, counting both.
+  static int lengthOf(DateTime start, DateTime end) =>
+      DateTime.utc(
+        end.year,
+        end.month,
+        end.day,
+      ).difference(DateTime.utc(start.year, start.month, start.day)).inDays +
+      1;
+
   final String id;
   final String name;
   final DateTime start;
@@ -33,6 +42,25 @@ class Trip {
   DateTime get end => dateOfDay(days.length - 1);
 
   int get stopCount => days.fold(0, (count, day) => count + day.length);
+
+  /// Renames the trip or moves it to new dates. Places stay on the same day
+  /// number; those on days that no longer exist move to the last day.
+  Trip edit({
+    required String name,
+    required DateTime start,
+    required DateTime end,
+  }) {
+    final length = lengthOf(start, end).clamp(1, maxDays);
+    final updated = [
+      for (var i = 0; i < length; i++) [if (i < days.length) ...days[i]],
+    ];
+    for (final removed in days.skip(length)) {
+      for (final place in removed) {
+        if (!updated.last.contains(place)) updated.last.add(place);
+      }
+    }
+    return Trip(id: id, name: name, start: start, days: updated);
+  }
 
   /// Does nothing if the place is already on that day.
   Trip addStop(int day, String destinationId) =>

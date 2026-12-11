@@ -4,35 +4,44 @@ import 'package:wayfern/domain/models/trip.dart';
 import 'package:wayfern/ui/core/themes/theme_context.dart';
 import 'package:wayfern/ui/trips/view_models/trips_viewmodel.dart';
 
-/// Asks for a name and dates. Returns the new trip's id, or null if closed.
-Future<String?> showNewTripSheet(BuildContext context) {
-  return showModalBottomSheet<String>(
+typedef TripDetails = ({String name, DateTime start, DateTime end});
+
+/// Asks for a name and dates, filled in from [trip] when editing one. Returns
+/// null if closed.
+Future<TripDetails?> showTripSheet(BuildContext context, {Trip? trip}) {
+  return showModalBottomSheet<TripDetails>(
     context: context,
     useRootNavigator: true,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (_) => const _NewTripSheet(),
+    builder: (_) => _TripSheet(trip),
   );
 }
 
-class _NewTripSheet extends ConsumerStatefulWidget {
-  const _NewTripSheet();
+class _TripSheet extends ConsumerStatefulWidget {
+  const _TripSheet(this.trip);
+
+  /// Null for a new trip.
+  final Trip? trip;
 
   @override
-  ConsumerState<_NewTripSheet> createState() => _NewTripSheetState();
+  ConsumerState<_TripSheet> createState() => _TripSheetState();
 }
 
-class _NewTripSheetState extends ConsumerState<_NewTripSheet> {
+class _TripSheetState extends ConsumerState<_TripSheet> {
   final _name = TextEditingController();
+  late DateTime _today;
   late DateTimeRange _dates;
 
   @override
   void initState() {
     super.initState();
-    final today = ref.read(tripsViewModelProvider.notifier).today;
+    _today = ref.read(tripsViewModelProvider.notifier).today;
+    final trip = widget.trip;
+    _name.text = trip?.name ?? '';
     _dates = DateTimeRange(
-      start: DateUtils.addDaysToDate(today, 7),
-      end: DateUtils.addDaysToDate(today, 9),
+      start: trip?.start ?? DateUtils.addDaysToDate(_today, 7),
+      end: trip?.end ?? DateUtils.addDaysToDate(_today, 9),
     );
   }
 
@@ -43,14 +52,26 @@ class _NewTripSheetState extends ConsumerState<_NewTripSheet> {
   }
 
   Future<void> _pickDates() async {
-    final today = ref.read(tripsViewModelProvider.notifier).today;
+    final nextYear = DateUtils.addDaysToDate(_today, 365);
+    // A trip that has already started, or is far ahead, must stay selectable.
     final picked = await showDateRangePicker(
       context: context,
-      firstDate: today,
-      lastDate: DateUtils.addDaysToDate(today, 365),
+      firstDate: _dates.start.isBefore(_today) ? _dates.start : _today,
+      lastDate: _dates.end.isAfter(nextYear) ? _dates.end : nextYear,
       initialDateRange: _dates,
     );
     if (picked != null && mounted) setState(() => _dates = picked);
+  }
+
+  /// A note about what the new dates mean for the trip.
+  String? get _warning {
+    final length = Trip.lengthOf(_dates.start, _dates.end);
+    if (length > Trip.maxDays) {
+      return 'A trip can be at most ${Trip.maxDays} days';
+    }
+    final losesDays =
+        widget.trip?.days.skip(length).any((day) => day.isNotEmpty) ?? false;
+    return losesDays ? 'Places on removed days move to day $length' : null;
   }
 
   @override
@@ -58,8 +79,10 @@ class _NewTripSheetState extends ConsumerState<_NewTripSheet> {
     // Keeps the view model alive while the sheet is open.
     ref.watch(tripsViewModelProvider);
     final dates = MaterialLocalizations.of(context);
-    final tooLong = _dates.duration.inDays >= Trip.maxDays;
-    final complete = _name.text.trim().isNotEmpty && !tooLong;
+    final warning = _warning;
+    final complete =
+        _name.text.trim().isNotEmpty &&
+        Trip.lengthOf(_dates.start, _dates.end) <= Trip.maxDays;
     return Padding(
       // Stays above the keyboard.
       padding: EdgeInsets.fromLTRB(
@@ -84,27 +107,20 @@ class _NewTripSheetState extends ConsumerState<_NewTripSheet> {
               '${dates.formatMediumDate(_dates.start)} – '
               '${dates.formatMediumDate(_dates.end)}',
             ),
-            subtitle: tooLong
-                ? const Text('A trip can be at most ${Trip.maxDays} days')
-                : null,
+            subtitle: warning == null ? null : Text(warning),
             trailing: const Icon(Icons.edit_outlined),
             onTap: _pickDates,
           ),
           const SizedBox(height: 12),
           FilledButton(
             onPressed: complete
-                ? () => Navigator.pop(
-                    context,
-                    ref
-                        .read(tripsViewModelProvider.notifier)
-                        .create(
-                          name: _name.text,
-                          start: _dates.start,
-                          end: _dates.end,
-                        ),
-                  )
+                ? () => Navigator.pop<TripDetails>(context, (
+                    name: _name.text,
+                    start: _dates.start,
+                    end: _dates.end,
+                  ))
                 : null,
-            child: const Text('Create trip'),
+            child: Text(widget.trip == null ? 'Create trip' : 'Save changes'),
           ),
         ],
       ),

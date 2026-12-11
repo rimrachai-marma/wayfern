@@ -5,15 +5,19 @@ import 'package:wayfern/routing/routes.dart';
 import 'package:wayfern/ui/core/themes/theme_context.dart';
 import 'package:wayfern/ui/core/ui/empty_state.dart';
 import 'package:wayfern/ui/trips/view_models/trips_viewmodel.dart';
-import 'package:wayfern/ui/trips/widgets/new_trip_sheet.dart';
+import 'package:wayfern/ui/trips/widgets/trip_sheet.dart';
 import 'package:wayfern/utils/formatters.dart';
 
 class TripsScreen extends ConsumerWidget {
   const TripsScreen({super.key});
 
-  Future<void> _create(BuildContext context) async {
-    final id = await showNewTripSheet(context);
-    if (id != null && context.mounted) await context.push(Routes.trip(id));
+  Future<void> _create(BuildContext context, WidgetRef ref) async {
+    final details = await showTripSheet(context);
+    if (details == null || !context.mounted) return;
+    final id = ref
+        .read(tripsViewModelProvider.notifier)
+        .create(name: details.name, start: details.start, end: details.end);
+    await context.push(Routes.trip(id));
   }
 
   @override
@@ -23,7 +27,7 @@ class TripsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('My trips')),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _create(context),
+        onPressed: () => _create(context, ref),
         icon: const Icon(Icons.add),
         label: const Text('New trip'),
       ),
