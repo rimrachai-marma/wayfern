@@ -43,6 +43,8 @@ void main() {
 
     await tester.tap(find.text('Profile'));
     await settle(tester);
+    await tester.ensureVisible(find.text('Sign in'));
+    await tester.pump();
     await tester.tap(find.text('Sign in'));
     await settle(tester);
     expect(find.text('Welcome back'), findsOneWidget);

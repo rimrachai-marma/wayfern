@@ -21,6 +21,8 @@ import 'package:wayfern/ui/section/widgets/section_screen.dart';
 import 'package:wayfern/ui/settings/widgets/settings_screen.dart';
 import 'package:wayfern/ui/shell/widgets/shell_screen.dart';
 import 'package:wayfern/ui/splash/widgets/splash_screen.dart';
+import 'package:wayfern/ui/trips/widgets/trip_screen.dart';
+import 'package:wayfern/ui/trips/widgets/trips_screen.dart';
 import 'package:wayfern/ui/wishlist/widgets/wishlist_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -100,6 +102,11 @@ GoRouter _createRouter(Ref ref, Listenable refresh) {
         builder: (_, _) => const NotificationsScreen(),
       ),
       GoRoute(path: Routes.settings, builder: (_, _) => const SettingsScreen()),
+      GoRoute(path: Routes.trips, builder: (_, _) => const TripsScreen()),
+      GoRoute(
+        path: Routes.tripPath,
+        builder: (_, state) => TripScreen(tripId: state.pathParameters['id']!),
+      ),
       GoRoute(
         path: Routes.destinationPath,
         builder: (_, state) => _forDestination(

@@ -14,6 +14,8 @@ abstract final class Routes {
   static const wishlist = '/wishlist';
   static const notifications = '/notifications';
   static const settings = '/settings';
+  static const trips = '/trips';
+  static const tripPath = '/trips/:id';
   static const sectionPath = '/section/:name';
   static const destinationPath = '/destination/:id';
   static const bookingPath = 'book';
@@ -27,6 +29,8 @@ abstract final class Routes {
     path: '/section/${section.name}',
     queryParameters: category == null ? null : {'category': category},
   ).toString();
+
+  static String trip(String id) => '$trips/$id';
 
   static String destination(String id) => '/destination/$id';
 

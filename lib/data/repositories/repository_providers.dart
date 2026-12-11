@@ -18,11 +18,14 @@ import 'package:wayfern/data/repositories/review/review_repository.dart';
 import 'package:wayfern/data/repositories/review/review_repository_local.dart';
 import 'package:wayfern/data/repositories/settings/settings_repository.dart';
 import 'package:wayfern/data/repositories/settings/settings_repository_local.dart';
+import 'package:wayfern/data/repositories/trip/trip_repository.dart';
+import 'package:wayfern/data/repositories/trip/trip_repository_local.dart';
 import 'package:wayfern/data/repositories/weather/weather_repository.dart';
 import 'package:wayfern/data/repositories/weather/weather_repository_remote.dart';
 import 'package:wayfern/data/services/service_providers.dart';
 import 'package:wayfern/domain/models/app_notification.dart';
 import 'package:wayfern/domain/models/booking.dart';
+import 'package:wayfern/domain/models/trip.dart';
 
 /// Replaced with the Supabase version by createOverrides.
 final authRepositoryProvider = NotifierProvider<AuthRepository, AuthState>(
@@ -47,6 +50,10 @@ final weatherRepositoryProvider = Provider<WeatherRepository>(
 
 final reviewRepositoryProvider = NotifierProvider<ReviewRepository, Reviews>(
   ReviewRepositoryLocal.new,
+);
+
+final tripRepositoryProvider = NotifierProvider<TripRepository, List<Trip>>(
+  TripRepositoryLocal.new,
 );
 
 final bookingRepositoryProvider =

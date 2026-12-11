@@ -56,6 +56,11 @@ class ProfileScreen extends ConsumerWidget {
                 onTap: () => context.push(Routes.notifications),
               ),
               _MenuItem(
+                icon: Icons.luggage_outlined,
+                label: 'My trips',
+                onTap: () => context.push(Routes.trips),
+              ),
+              _MenuItem(
                 icon: Icons.settings_outlined,
                 label: 'Settings',
                 onTap: () => context.push(Routes.settings),
