@@ -6,6 +6,7 @@ import 'package:wayfern/data/services/local_storage_service.dart';
 import 'package:wayfern/data/services/location_service.dart';
 import 'package:wayfern/data/services/service_providers.dart';
 import 'package:wayfern/data/services/supabase_service.dart';
+import 'package:wayfern/data/services/weather_service.dart';
 
 /// What to plug into the ProviderScope. Pass [supabase] to use the real backend.
 List<Override> createOverrides({
@@ -13,6 +14,7 @@ List<Override> createOverrides({
   SupabaseService? supabase,
   LocationService? locationService,
   GeocodingService? geocodingService,
+  WeatherService? weatherService,
 }) {
   return [
     localStorageServiceProvider.overrideWithValue(storage),
@@ -24,5 +26,7 @@ List<Override> createOverrides({
       locationServiceProvider.overrideWithValue(locationService),
     if (geocodingService != null)
       geocodingServiceProvider.overrideWithValue(geocodingService),
+    if (weatherService != null)
+      weatherServiceProvider.overrideWithValue(weatherService),
   ];
 }

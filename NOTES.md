@@ -39,11 +39,12 @@ Favorites and bookings are still saved only on the device.
 - Booking with price breakdown and coupon `WAYFERN10`, booking history, cancel
 - Wishlist, notifications, profile
 - Settings with light and dark themes
+- Current weather and a 5-day forecast for each destination, from [Open-Meteo](https://open-meteo.com) (free for non-commercial use)
 
 ## Not built yet
 
 Google, Apple, phone and biometric login; trip planner; hotels, packages and
-activities; community feed; chat; reviews; transport; weather; real payments;
+activities; community feed; chat; reviews; transport; real payments;
 push notifications; offline sync.
 
 ## Architecture

@@ -3,6 +3,7 @@ import 'package:wayfern/data/services/geocoding_service.dart';
 import 'package:wayfern/data/services/local_storage_service.dart';
 import 'package:wayfern/data/services/location_service.dart';
 import 'package:wayfern/data/services/supabase_service.dart';
+import 'package:wayfern/data/services/weather_service.dart';
 
 /// Storage has to be opened before the app starts, so it is always overridden.
 final localStorageServiceProvider = Provider<LocalStorageService>(
@@ -18,6 +19,10 @@ final locationServiceProvider = Provider<LocationService>(
 
 final geocodingServiceProvider = Provider<GeocodingService>(
   (_) => const GeocodingService(),
+);
+
+final weatherServiceProvider = Provider<WeatherService>(
+  (_) => const WeatherService(),
 );
 
 /// The current time, replaceable in tests.

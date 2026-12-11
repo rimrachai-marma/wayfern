@@ -14,6 +14,7 @@ import 'package:wayfern/ui/core/ui/snackbar.dart';
 import 'package:wayfern/ui/details/view_models/details_viewmodel.dart';
 import 'package:wayfern/ui/details/widgets/location_map.dart';
 import 'package:wayfern/ui/details/widgets/travel_info.dart';
+import 'package:wayfern/ui/details/widgets/weather_section.dart';
 
 class DetailsScreen extends ConsumerWidget {
   const DetailsScreen({required this.destination, super.key});
@@ -85,6 +86,8 @@ class DetailsScreen extends ConsumerWidget {
                     color: context.colors.onSurfaceVariant,
                   ),
                 ),
+                const _Heading('Weather'),
+                WeatherSection(destination),
                 const _Heading('Travel information'),
                 TravelInfo(destination),
                 const _Heading('Location'),

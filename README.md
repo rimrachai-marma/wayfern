@@ -15,6 +15,7 @@ built with Flutter to learn and practise its ecosystem.
   history and cancellation
 - Wishlist, notifications and profile
 - Light and dark themes, following the device or your choice in Settings
+- Current weather and a 5-day forecast for each destination, from [Open-Meteo](https://open-meteo.com) (free for non-commercial use)
 
 Bookings are a demo: no payment is taken. Destinations, ratings and prices are
 sample data.
@@ -112,7 +113,7 @@ flutter test
 ## Not built yet
 
 Google, Apple, phone and biometric login; trip planner; hotels, packages and
-activities; community feed; chat; reviews; transport; weather; real payments;
+activities; community feed; chat; reviews; transport; real payments;
 push notifications; offline sync.
 
 ## Before releasing
