@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/routing/routes.dart';
-import 'package:wayfern/ui/core/themes/app_colors.dart';
+import 'package:wayfern/ui/core/themes/theme_context.dart';
 import 'package:wayfern/ui/onboarding/view_models/onboarding_viewmodel.dart';
 import 'package:wayfern/ui/onboarding/widgets/onboarding_page.dart';
 
@@ -105,7 +105,9 @@ class _PageDots extends StatelessWidget {
             width: i == current ? 26 : 8,
             height: 8,
             decoration: BoxDecoration(
-              color: i == current ? AppColors.primary : AppColors.border,
+              color: i == current
+                  ? context.colors.primary
+                  : context.colors.outlineVariant,
               borderRadius: BorderRadius.circular(4),
             ),
           ),

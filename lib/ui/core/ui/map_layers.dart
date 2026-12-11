@@ -1,5 +1,6 @@
 import 'package:flutter_map/flutter_map.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:wayfern/ui/core/themes/app_colors.dart';
 
 /// OpenStreetMap needs no API key.
 TileLayer osmTileLayer() => TileLayer(
@@ -23,7 +24,7 @@ class MapCredit extends StatelessWidget {
           padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
           child: Text(
             '© OpenStreetMap contributors',
-            style: TextStyle(fontSize: 10),
+            style: TextStyle(fontSize: 10, color: AppColors.text),
           ),
         ),
       ),

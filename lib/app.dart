@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/routing/router.dart';
 import 'package:wayfern/ui/core/themes/app_theme.dart';
 import 'package:wayfern/ui/core/ui/app_scroll_behavior.dart';
+import 'package:wayfern/ui/settings/view_models/settings_viewmodel.dart';
 
 class WayfernApp extends ConsumerWidget {
   const WayfernApp({super.key});
@@ -13,6 +14,10 @@ class WayfernApp extends ConsumerWidget {
       title: 'Wayfern',
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
+      darkTheme: buildAppTheme(Brightness.dark),
+      themeMode: ref.watch(
+        settingsViewModelProvider.select((s) => s.themeMode),
+      ),
       routerConfig: ref.watch(routerProvider),
       scrollBehavior: const AppScrollBehavior(),
       // Keep a phone-sized column on wide screens such as desktop browsers.

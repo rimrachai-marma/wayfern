@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:wayfern/ui/core/themes/app_colors.dart';
+import 'package:wayfern/ui/core/themes/theme_context.dart';
 
 class OnboardingContent {
   const OnboardingContent(this.title, this.text, this.icon, this.badges);
@@ -65,14 +65,14 @@ class OnboardingPage extends StatelessWidget {
                       child: Container(
                         width: 220,
                         height: 220,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFD5E8E6),
+                        decoration: BoxDecoration(
+                          color: context.colors.primaryContainer,
                           shape: BoxShape.circle,
                         ),
                         child: Icon(
                           content.icon,
                           size: 110,
-                          color: AppColors.primary,
+                          color: context.colors.primary,
                         ),
                       ),
                     ),
@@ -81,11 +81,11 @@ class OnboardingPage extends StatelessWidget {
                         alignment: _badgeSpots[i],
                         child: Container(
                           padding: const EdgeInsets.all(14),
-                          decoration: const BoxDecoration(
-                            color: AppColors.primary,
+                          decoration: BoxDecoration(
+                            color: context.colors.primary,
                             shape: BoxShape.circle,
                           ),
-                          child: Icon(badge, color: Colors.white),
+                          child: Icon(badge, color: context.colors.onPrimary),
                         ),
                       ),
                   ],
@@ -104,10 +104,10 @@ class OnboardingPage extends StatelessWidget {
               Text(
                 content.text,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
                   height: 1.5,
-                  color: AppColors.muted,
+                  color: context.colors.onSurfaceVariant,
                 ),
               ),
             ],

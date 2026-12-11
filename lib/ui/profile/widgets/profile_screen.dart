@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/routing/routes.dart';
-import 'package:wayfern/ui/core/themes/app_colors.dart';
+import 'package:wayfern/ui/core/themes/theme_context.dart';
 import 'package:wayfern/ui/profile/view_models/profile_viewmodel.dart';
 
 class ProfileScreen extends ConsumerWidget {
@@ -21,10 +21,13 @@ class ProfileScreen extends ConsumerWidget {
             children: [
               CircleAvatar(
                 radius: 44,
-                backgroundColor: AppColors.primary,
+                backgroundColor: context.colors.primary,
                 child: Text(
                   name.isEmpty ? '?' : name[0].toUpperCase(),
-                  style: const TextStyle(color: Colors.white, fontSize: 32),
+                  style: TextStyle(
+                    color: context.colors.onPrimary,
+                    fontSize: 32,
+                  ),
                 ),
               ),
               const SizedBox(height: 12),
@@ -39,7 +42,7 @@ class ProfileScreen extends ConsumerWidget {
               Text(
                 state.email,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.muted),
+                style: TextStyle(color: context.colors.onSurfaceVariant),
               ),
               const SizedBox(height: 24),
               _MenuItem(
@@ -51,6 +54,11 @@ class ProfileScreen extends ConsumerWidget {
                 icon: Icons.notifications_none,
                 label: 'Notifications',
                 onTap: () => context.push(Routes.notifications),
+              ),
+              _MenuItem(
+                icon: Icons.settings_outlined,
+                label: 'Settings',
+                onTap: () => context.push(Routes.settings),
               ),
               _MenuItem(
                 icon: Icons.logout,
@@ -82,9 +90,9 @@ class _MenuItem extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: ListTile(
-        tileColor: AppColors.surface,
+        tileColor: context.colors.surfaceContainer,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        leading: Icon(icon, color: AppColors.primary),
+        leading: Icon(icon, color: context.colors.primary),
         title: Text(label),
         trailing: const Icon(Icons.chevron_right),
         onTap: onTap,

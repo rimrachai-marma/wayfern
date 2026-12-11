@@ -38,12 +38,13 @@ Favorites and bookings are still saved only on the device.
 - Destination details
 - Booking with price breakdown and coupon `WAYFERN10`, booking history, cancel
 - Wishlist, notifications, profile
+- Settings with light and dark themes
 
 ## Not built yet
 
 Google, Apple, phone and biometric login; trip planner; hotels, packages and
 activities; community feed; chat; reviews; transport; weather; real payments;
-push notifications; settings and dark mode; offline sync.
+push notifications; offline sync.
 
 ## Architecture
 

@@ -13,6 +13,7 @@ abstract final class Routes {
   static const searchPath = '/search';
   static const wishlist = '/wishlist';
   static const notifications = '/notifications';
+  static const settings = '/settings';
   static const sectionPath = '/section/:name';
   static const destinationPath = '/destination/:id';
   static const bookingPath = 'book';

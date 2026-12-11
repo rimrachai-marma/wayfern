@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/domain/models/destination.dart';
 import 'package:wayfern/routing/routes.dart';
 import 'package:wayfern/ui/core/themes/app_colors.dart';
+import 'package:wayfern/ui/core/themes/theme_context.dart';
 import 'package:wayfern/ui/core/ui/destination_info.dart';
 import 'package:wayfern/ui/core/ui/destination_tile.dart';
 import 'package:wayfern/ui/core/ui/favorite_button.dart';
@@ -79,7 +80,10 @@ class DetailsScreen extends ConsumerWidget {
                 const _Heading('About'),
                 Text(
                   destination.description,
-                  style: const TextStyle(height: 1.55, color: AppColors.muted),
+                  style: TextStyle(
+                    height: 1.55,
+                    color: context.colors.onSurfaceVariant,
+                  ),
                 ),
                 const _Heading('Travel information'),
                 TravelInfo(destination),
@@ -97,8 +101,8 @@ class DetailsScreen extends ConsumerWidget {
                           const SizedBox(height: 4),
                           Text(
                             '${place.distanceKm} km away',
-                            style: const TextStyle(
-                              color: AppColors.muted,
+                            style: TextStyle(
+                              color: context.colors.onSurfaceVariant,
                               fontSize: 12,
                             ),
                           ),
@@ -160,9 +164,12 @@ class _BookBar extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const Text(
+                Text(
                   'per night',
-                  style: TextStyle(color: AppColors.muted, fontSize: 12),
+                  style: TextStyle(
+                    color: context.colors.onSurfaceVariant,
+                    fontSize: 12,
+                  ),
                 ),
               ],
             ),

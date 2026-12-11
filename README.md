@@ -14,6 +14,7 @@ built with Flutter to learn and practise its ecosystem.
 - Demo booking with a price breakdown (try the coupon `WAYFERN10`), booking
   history and cancellation
 - Wishlist, notifications and profile
+- Light and dark themes, following the device or your choice in Settings
 
 Bookings are a demo: no payment is taken. Destinations, ratings and prices are
 sample data.
@@ -112,7 +113,7 @@ flutter test
 
 Google, Apple, phone and biometric login; trip planner; hotels, packages and
 activities; community feed; chat; reviews; transport; weather; real payments;
-push notifications; settings and dark mode; offline sync.
+push notifications; offline sync.
 
 ## Before releasing
 

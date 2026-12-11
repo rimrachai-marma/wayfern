@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/ui/bookings/view_models/bookings_viewmodel.dart';
 import 'package:wayfern/ui/core/themes/app_colors.dart';
+import 'package:wayfern/ui/core/themes/theme_context.dart';
 import 'package:wayfern/ui/core/ui/photo.dart';
 import 'package:wayfern/utils/formatters.dart';
 
@@ -14,12 +15,15 @@ class BookingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final (:booking, :destination) = item;
     final dates = MaterialLocalizations.of(context);
-    const detail = TextStyle(color: AppColors.muted, fontSize: 13);
+    final detail = TextStyle(
+      color: context.colors.onSurfaceVariant,
+      fontSize: 13,
+    );
     final status = booking.cancelled ? 'Cancelled' : 'Confirmed';
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.colors.surfaceContainer,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
@@ -69,7 +73,7 @@ class BookingCard extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                     color: booking.cancelled
                         ? AppColors.alert
-                        : AppColors.primary,
+                        : context.colors.primary,
                   ),
                 ),
               ),

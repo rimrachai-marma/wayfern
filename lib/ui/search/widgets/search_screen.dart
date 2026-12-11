@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:wayfern/ui/core/themes/app_colors.dart';
+import 'package:wayfern/ui/core/themes/theme_context.dart';
 import 'package:wayfern/ui/core/ui/category_chips.dart';
 import 'package:wayfern/ui/core/ui/destination_tile.dart';
 import 'package:wayfern/ui/core/ui/empty_state.dart';
@@ -132,10 +132,10 @@ class _RecentSearches extends StatelessWidget {
               children: [
                 for (final query in searches)
                   ActionChip(
-                    avatar: const Icon(
+                    avatar: Icon(
                       Icons.history,
                       size: 16,
-                      color: AppColors.muted,
+                      color: context.colors.onSurfaceVariant,
                     ),
                     label: Text(query),
                     onPressed: () => onSelected(query),

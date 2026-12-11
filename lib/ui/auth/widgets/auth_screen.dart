@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/ui/auth/view_models/auth_viewmodel.dart';
 import 'package:wayfern/ui/auth/widgets/auth_field.dart';
-import 'package:wayfern/ui/core/themes/app_colors.dart';
+import 'package:wayfern/ui/core/themes/theme_context.dart';
 import 'package:wayfern/ui/core/ui/snackbar.dart';
 import 'package:wayfern/utils/result.dart';
 import 'package:wayfern/utils/validators.dart';
@@ -132,13 +132,16 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         registering
             ? 'Join Wayfern and start planning.'
             : 'Log in to continue your journey.',
-        style: const TextStyle(color: AppColors.muted),
+        style: TextStyle(color: context.colors.onSurfaceVariant),
       ),
       if (_viewModel.isDemo) ...[
         const SizedBox(height: 8),
-        const Text(
+        Text(
           'Demo mode: any valid email works. Nothing is sent online.',
-          style: TextStyle(color: AppColors.muted, fontSize: 12),
+          style: TextStyle(
+            color: context.colors.onSurfaceVariant,
+            fontSize: 12,
+          ),
         ),
       ],
     ];

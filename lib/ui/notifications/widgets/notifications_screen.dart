@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/domain/models/app_notification.dart';
-import 'package:wayfern/ui/core/themes/app_colors.dart';
+import 'package:wayfern/ui/core/themes/theme_context.dart';
 import 'package:wayfern/ui/core/ui/empty_state.dart';
 import 'package:wayfern/ui/notifications/view_models/notifications_viewmodel.dart';
 
@@ -49,11 +49,14 @@ class NotificationsScreen extends ConsumerWidget {
                     key: ValueKey(n.id),
                     onDismissed: (_) => viewModel.remove(n.id),
                     child: ListTile(
-                      tileColor: AppColors.surface,
+                      tileColor: context.colors.surfaceContainer,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      leading: Icon(_icon(n.kind), color: AppColors.primary),
+                      leading: Icon(
+                        _icon(n.kind),
+                        color: context.colors.primary,
+                      ),
                       title: Text(
                         n.title,
                         style: TextStyle(

@@ -6,7 +6,7 @@ import 'package:wayfern/domain/models/quote.dart';
 import 'package:wayfern/ui/booking/view_models/booking_viewmodel.dart';
 import 'package:wayfern/ui/booking/widgets/counter_row.dart';
 import 'package:wayfern/ui/booking/widgets/price_summary.dart';
-import 'package:wayfern/ui/core/themes/app_colors.dart';
+import 'package:wayfern/ui/core/themes/theme_context.dart';
 import 'package:wayfern/ui/core/ui/destination_tile.dart';
 import 'package:wayfern/ui/core/ui/snackbar.dart';
 import 'package:wayfern/utils/formatters.dart';
@@ -66,11 +66,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
       context: context,
       barrierDismissible: false,
       builder: (dialog) => AlertDialog(
-        icon: const Icon(
-          Icons.check_circle,
-          color: AppColors.primary,
-          size: 48,
-        ),
+        icon: Icon(Icons.check_circle, color: context.colors.primary, size: 48),
         title: const Text('Booking confirmed'),
         content: Text(
           'Your stay at ${widget.destination.name} is saved under '
@@ -100,11 +96,11 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
           DestinationTile(widget.destination, tappable: false),
           const SizedBox(height: 16),
           ListTile(
-            tileColor: AppColors.surface,
+            tileColor: context.colors.surfaceContainer,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(18),
             ),
-            leading: const Icon(Icons.date_range, color: AppColors.primary),
+            leading: Icon(Icons.date_range, color: context.colors.primary),
             title: Text(
               '${dates.formatMediumDate(state.checkIn)} – '
               '${dates.formatMediumDate(state.checkOut)}',
@@ -145,10 +141,13 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
             child: const Text('Confirm booking'),
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Demo booking. No payment is taken.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.muted, fontSize: 12),
+            style: TextStyle(
+              color: context.colors.onSurfaceVariant,
+              fontSize: 12,
+            ),
           ),
         ],
       ),

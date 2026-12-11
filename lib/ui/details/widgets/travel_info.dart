@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/domain/models/destination.dart';
-import 'package:wayfern/ui/core/themes/app_colors.dart';
+import 'package:wayfern/ui/core/themes/theme_context.dart';
 
 class TravelInfo extends StatelessWidget {
   const TravelInfo(this.destination, {super.key});
@@ -21,14 +21,17 @@ class TravelInfo extends StatelessWidget {
         for (final (icon, label, value) in rows)
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: Icon(icon, color: AppColors.primary),
+            leading: Icon(icon, color: context.colors.primary),
             title: Text(
               label,
-              style: const TextStyle(fontSize: 13, color: AppColors.muted),
+              style: TextStyle(
+                fontSize: 13,
+                color: context.colors.onSurfaceVariant,
+              ),
             ),
             subtitle: Text(
               value,
-              style: const TextStyle(fontSize: 15, color: AppColors.text),
+              style: TextStyle(fontSize: 15, color: context.colors.onSurface),
             ),
           ),
       ],

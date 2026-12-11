@@ -2,7 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/domain/models/destination.dart';
 import 'package:wayfern/routing/routes.dart';
-import 'package:wayfern/ui/core/themes/app_colors.dart';
+import 'package:wayfern/ui/core/themes/theme_context.dart';
 import 'package:wayfern/ui/core/ui/destination_info.dart';
 import 'package:wayfern/ui/core/ui/favorite_button.dart';
 import 'package:wayfern/ui/core/ui/photo.dart';
@@ -18,7 +18,7 @@ class DestinationCard extends StatelessWidget {
     return Container(
       width: 270,
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.colors.surfaceContainer,
         borderRadius: BorderRadius.circular(18),
       ),
       clipBehavior: Clip.antiAlias,

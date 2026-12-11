@@ -2,7 +2,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/domain/models/destination.dart';
-import 'package:wayfern/ui/core/themes/app_colors.dart';
+import 'package:wayfern/ui/core/themes/theme_context.dart';
 import 'package:wayfern/ui/core/ui/map_layers.dart';
 
 /// Small non-interactive map with the coordinates underneath.
@@ -37,10 +37,10 @@ class LocationMap extends StatelessWidget {
                       point: point,
                       width: 40,
                       height: 40,
-                      child: const Icon(
+                      child: Icon(
                         Icons.location_on,
                         size: 40,
-                        color: AppColors.primary,
+                        color: context.colors.primary,
                       ),
                     ),
                   ],
@@ -54,7 +54,10 @@ class LocationMap extends StatelessWidget {
         Text(
           '${destination.lat.toStringAsFixed(4)}, '
           '${destination.lng.toStringAsFixed(4)}',
-          style: const TextStyle(color: AppColors.muted, fontSize: 12),
+          style: TextStyle(
+            color: context.colors.onSurfaceVariant,
+            fontSize: 12,
+          ),
         ),
       ],
     );

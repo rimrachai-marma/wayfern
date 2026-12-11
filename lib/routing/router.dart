@@ -18,6 +18,7 @@ import 'package:wayfern/ui/onboarding/widgets/onboarding_screen.dart';
 import 'package:wayfern/ui/profile/widgets/profile_screen.dart';
 import 'package:wayfern/ui/search/widgets/search_screen.dart';
 import 'package:wayfern/ui/section/widgets/section_screen.dart';
+import 'package:wayfern/ui/settings/widgets/settings_screen.dart';
 import 'package:wayfern/ui/shell/widgets/shell_screen.dart';
 import 'package:wayfern/ui/splash/widgets/splash_screen.dart';
 import 'package:wayfern/ui/wishlist/widgets/wishlist_screen.dart';
@@ -98,6 +99,7 @@ GoRouter _createRouter(Ref ref, Listenable refresh) {
         path: Routes.notifications,
         builder: (_, _) => const NotificationsScreen(),
       ),
+      GoRoute(path: Routes.settings, builder: (_, _) => const SettingsScreen()),
       GoRoute(
         path: Routes.destinationPath,
         builder: (_, state) => _forDestination(

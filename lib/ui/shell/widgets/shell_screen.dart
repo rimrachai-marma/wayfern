@@ -1,6 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:wayfern/ui/core/themes/app_colors.dart';
+import 'package:wayfern/ui/core/themes/theme_context.dart';
 
 /// Hosts the bottom navigation tabs.
 class ShellScreen extends StatelessWidget {
@@ -60,7 +60,9 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? AppColors.primary : AppColors.muted;
+    final color = active
+        ? context.colors.primary
+        : context.colors.onSurfaceVariant;
     return InkResponse(
       onTap: onTap,
       child: Column(

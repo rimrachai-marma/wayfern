@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/domain/models/destination.dart';
 import 'package:wayfern/ui/core/themes/app_colors.dart';
+import 'package:wayfern/ui/core/themes/theme_context.dart';
 
 class OfferBadge extends StatelessWidget {
   const OfferBadge(this.percent, {super.key});
@@ -15,7 +16,10 @@ class OfferBadge extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(10),
       ),
-      child: Text('$percent% Off', style: const TextStyle(fontSize: 12)),
+      child: Text(
+        '$percent% Off',
+        style: const TextStyle(fontSize: 12, color: AppColors.text),
+      ),
     );
   }
 }
@@ -42,7 +46,10 @@ class RatingLine extends StatelessWidget {
         ),
         Text(
           ' (${destination.reviewLabel})',
-          style: const TextStyle(color: AppColors.muted, fontSize: 13),
+          style: TextStyle(
+            color: context.colors.onSurfaceVariant,
+            fontSize: 13,
+          ),
         ),
       ],
     );
@@ -58,10 +65,10 @@ class LocationLine extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        const Icon(
+        Icon(
           Icons.location_on_outlined,
           size: 17,
-          color: AppColors.muted,
+          color: context.colors.onSurfaceVariant,
         ),
         const SizedBox(width: 4),
         Expanded(
@@ -69,7 +76,10 @@ class LocationLine extends StatelessWidget {
             text,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: AppColors.muted, fontSize: 13),
+            style: TextStyle(
+              color: context.colors.onSurfaceVariant,
+              fontSize: 13,
+            ),
           ),
         ),
       ],

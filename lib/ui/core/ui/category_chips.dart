@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/domain/models/destination.dart';
-import 'package:wayfern/ui/core/themes/app_colors.dart';
+import 'package:wayfern/ui/core/themes/theme_context.dart';
 
 class CategoryChips extends StatelessWidget {
   const CategoryChips({
@@ -25,7 +25,9 @@ class CategoryChips extends StatelessWidget {
           final category = destinationCategories[i];
           final active = category == selected;
           return Material(
-            color: active ? AppColors.primary : AppColors.surface,
+            color: active
+                ? context.colors.primary
+                : context.colors.surfaceContainer,
             borderRadius: BorderRadius.circular(16),
             child: InkWell(
               borderRadius: BorderRadius.circular(16),
@@ -36,7 +38,9 @@ class CategoryChips extends StatelessWidget {
                   child: Text(
                     category,
                     style: TextStyle(
-                      color: active ? Colors.white : AppColors.primary,
+                      color: active
+                          ? context.colors.onPrimary
+                          : context.colors.primary,
                       fontWeight: FontWeight.w500,
                     ),
                   ),

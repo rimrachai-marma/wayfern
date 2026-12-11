@@ -5,6 +5,7 @@ class SettingsRepositoryLocal implements SettingsRepository {
   SettingsRepositoryLocal({required this._storage});
 
   static const _onboardingKey = 'onboardingDone';
+  static const _themeKey = 'themeMode';
 
   final LocalStorageService _storage;
 
@@ -14,4 +15,10 @@ class SettingsRepositoryLocal implements SettingsRepository {
   @override
   Future<void> completeOnboarding() =>
       _storage.setBool(_onboardingKey, value: true);
+
+  @override
+  String? get themeMode => _storage.getString(_themeKey);
+
+  @override
+  Future<void> setThemeMode(String mode) => _storage.setString(_themeKey, mode);
 }

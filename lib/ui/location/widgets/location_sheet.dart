@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/domain/models/user_location.dart';
-import 'package:wayfern/ui/core/themes/app_colors.dart';
+import 'package:wayfern/ui/core/themes/theme_context.dart';
 import 'package:wayfern/ui/location/view_models/location_picker_viewmodel.dart';
 
 /// Lets the user search for a city or go back to the device location.
@@ -56,7 +56,7 @@ class _LocationSheet extends ConsumerWidget {
               ),
             ),
             ListTile(
-              leading: const Icon(Icons.my_location, color: AppColors.primary),
+              leading: Icon(Icons.my_location, color: context.colors.primary),
               title: const Text('Use my current location'),
               onTap: () => _useCurrent(context, ref),
             ),
