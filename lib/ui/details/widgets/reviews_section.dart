@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/domain/models/review.dart';
 import 'package:wayfern/ui/core/themes/app_colors.dart';
 import 'package:wayfern/ui/core/themes/theme_context.dart';
+import 'package:wayfern/ui/core/ui/snackbar.dart';
 import 'package:wayfern/ui/details/view_models/reviews_viewmodel.dart';
 import 'package:wayfern/ui/details/widgets/review_sheet.dart';
 
@@ -35,8 +36,11 @@ class ReviewsSection extends ConsumerWidget {
     if (confirmed != true) return;
     final provider = reviewsViewModelProvider(destinationId);
     final subscription = container.listen(provider, (_, _) {});
-    await container.read(provider.notifier).delete();
+    final deleted = await container.read(provider.notifier).delete();
     subscription.close();
+    if (!deleted && context.mounted) {
+      showMessage(context, 'Could not delete. Check your internet.');
+    }
   }
 
   @override
@@ -47,7 +51,12 @@ class ReviewsSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (mine == null)
+        if (mine == null && !state.canPost)
+          Text(
+            'Log in to write a review.',
+            style: TextStyle(color: context.colors.onSurfaceVariant),
+          )
+        else if (mine == null)
           OutlinedButton.icon(
             onPressed: write,
             icon: const Icon(Icons.rate_review_outlined),

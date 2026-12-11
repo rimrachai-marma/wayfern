@@ -2,10 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:wayfern/data/services/supabase_service.dart';
 
-/// Pretends to be the server, keeping bookings and trips in memory.
+/// Pretends to be the server, keeping its tables in memory.
 class FakeSupabaseService extends Fake implements SupabaseService {
   final rows = <Map<String, dynamic>>[];
   final trips = <Map<String, dynamic>>[];
+  final reviews = <Map<String, dynamic>>[];
+  final favorites = <String>{};
   bool offline = false;
   User? _user;
 
@@ -15,7 +17,7 @@ class FakeSupabaseService extends Fake implements SupabaseService {
   @override
   Future<void> signIn(String email, String password) async {
     _user = User(
-      id: 'user-1',
+      id: 'id-of-$email',
       appMetadata: const {},
       userMetadata: const {},
       aud: 'authenticated',
@@ -70,6 +72,51 @@ class FakeSupabaseService extends Fake implements SupabaseService {
   Future<void> deleteTrip(String id) async {
     _checkOnline();
     trips.removeWhere((t) => t['id'] == id);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchReviews() async {
+    _checkOnline();
+    return [
+      for (final row in reviews) {...row},
+    ];
+  }
+
+  @override
+  Future<void> upsertReview(Map<String, dynamic> row) async {
+    _checkOnline();
+    reviews
+      ..removeWhere((r) => _isMine(r, row['destination_id'] as String))
+      ..insert(0, {...row, 'user_id': _user!.id});
+  }
+
+  @override
+  Future<void> deleteReview(String destinationId) async {
+    _checkOnline();
+    reviews.removeWhere((r) => _isMine(r, destinationId));
+  }
+
+  bool _isMine(Map<String, dynamic> row, String destinationId) =>
+      row['user_id'] == _user?.id && row['destination_id'] == destinationId;
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchFavorites() async {
+    _checkOnline();
+    return [
+      for (final id in favorites) {'destination_id': id},
+    ];
+  }
+
+  @override
+  Future<void> addFavorite(String destinationId) async {
+    _checkOnline();
+    favorites.add(destinationId);
+  }
+
+  @override
+  Future<void> removeFavorite(String destinationId) async {
+    _checkOnline();
+    favorites.remove(destinationId);
   }
 
   void _checkOnline() {

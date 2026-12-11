@@ -64,4 +64,31 @@ class SupabaseService {
 
   Future<void> deleteTrip(String id) =>
       _client.from('trips').delete().eq('id', id);
+
+  /// The destinations the logged-in user has saved, oldest first.
+  Future<List<Map<String, dynamic>>> fetchFavorites() =>
+      _client.from('favorites').select().order('created_at', ascending: true);
+
+  /// Does nothing if it is already saved.
+  Future<void> addFavorite(String destinationId) => _client
+      .from('favorites')
+      .upsert(
+        {'destination_id': destinationId},
+        onConflict: 'user_id,destination_id',
+        ignoreDuplicates: true,
+      );
+
+  Future<void> removeFavorite(String destinationId) =>
+      _client.from('favorites').delete().eq('destination_id', destinationId);
+
+  /// Everyone's reviews, newest first.
+  Future<List<Map<String, dynamic>>> fetchReviews() =>
+      _client.from('reviews').select().order('updated_at', ascending: false);
+
+  Future<void> upsertReview(Map<String, dynamic> row) =>
+      _client.from('reviews').upsert(row, onConflict: 'user_id,destination_id');
+
+  /// Row level security means this can only remove the user's own review.
+  Future<void> deleteReview(String destinationId) =>
+      _client.from('reviews').delete().eq('destination_id', destinationId);
 }

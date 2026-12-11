@@ -28,6 +28,28 @@ class _ReviewSheet extends ConsumerStatefulWidget {
 class _ReviewSheetState extends ConsumerState<_ReviewSheet> {
   final _comment = TextEditingController();
   int _rating = 0;
+  bool _saving = false;
+  bool _failed = false;
+
+  /// The sheet stays open if saving fails, so the text is not lost.
+  Future<void> _post() async {
+    setState(() {
+      _saving = true;
+      _failed = false;
+    });
+    final saved = await ref
+        .read(reviewsViewModelProvider(widget.destinationId).notifier)
+        .save(rating: _rating, comment: _comment.text);
+    if (!mounted) return;
+    if (saved) {
+      Navigator.pop(context);
+      return;
+    }
+    setState(() {
+      _saving = false;
+      _failed = true;
+    });
+  }
 
   @override
   void initState() {
@@ -88,17 +110,16 @@ class _ReviewSheetState extends ConsumerState<_ReviewSheet> {
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 12),
+          if (_failed)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                'Could not post. Check your internet and try again.',
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
           FilledButton(
-            onPressed: complete
-                ? () {
-                    unawaited(
-                      ref
-                          .read(provider.notifier)
-                          .save(rating: _rating, comment: _comment.text),
-                    );
-                    Navigator.pop(context);
-                  }
-                : null,
+            onPressed: complete && !_saving ? _post : null,
             child: const Text('Post review'),
           ),
         ],
