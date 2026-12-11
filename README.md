@@ -65,6 +65,13 @@ Supabase then handles login, registration, password reset and the destination
 list. Favorites and bookings are still saved only on the device. This setup has
 not been tested against a live project yet.
 
+## Learning: connect with a REST API
+
+The code includes a commented-out example that loads destinations with plain HTTP
+requests (GET and POST, headers, JSON, status codes). Start with
+[`destination_api_service.dart`](lib/data/services/destination_api_service.dart),
+which explains how to switch it on.
+
 ## Architecture
 
 The app follows the Flutter team's

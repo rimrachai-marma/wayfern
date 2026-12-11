@@ -34,6 +34,13 @@ final authRepositoryProvider = NotifierProvider<AuthRepository, AuthState>(
   AuthRepositoryLocal.new,
 );
 
+// LEARNING EXAMPLE: to load destinations over REST, uncomment the two example
+// files (see data/services/destination_api_service.dart), import them here, and
+// replace the provider below with this one:
+//
+// final destinationRepositoryProvider = Provider<DestinationRepository>(
+//   (_) => DestinationRepositoryRest(api: DestinationApiService()),
+// );
 final destinationRepositoryProvider = Provider<DestinationRepository>((ref) {
   final supabase = ref.watch(supabaseServiceProvider);
   return supabase == null
