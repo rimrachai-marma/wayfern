@@ -1,17 +1,125 @@
-# wayfern
+# Wayfern
 
-A new Flutter project.
+*Find your next horizon.* A travel app for discovering and booking destinations,
+built with Flutter to learn and practise its ecosystem.
 
-## Getting Started
+## Features
 
-This project is a starting point for a Flutter application.
+- Splash screen, onboarding, login, registration and guest mode
+- Home screen with Nearby Destinations, Recommended Places and Traveler Favorites
+- Nearby results based on your device location, or a city you search for
+- Explore, and search with filters and history
+- Map with destination markers (OpenStreetMap, no API key needed)
+- Destination details
+- Demo booking with a price breakdown (try the coupon `WAYFERN10`), booking
+  history and cancellation
+- Wishlist, notifications and profile
 
-A few resources to get you started if this is your first Flutter project:
+Bookings are a demo: no payment is taken. Destinations, ratings and prices are
+sample data.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Getting started
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+You need Flutter 3.50.3 or newer (Dart 3.14.3 or newer).
+
+```bash
+git clone https://github.com/rimrachai-marma/wayfern.git
+cd wayfern
+flutter pub get
+flutter run -d chrome
+```
+
+To run on Android, install Android Studio, start an emulator and use
+`flutter run`. The Android and iOS builds have not been tested yet.
+
+## Connect Supabase (optional)
+
+Without Supabase the app runs in demo mode: it uses built-in sample data, and any
+valid email can log in.
+
+1. Create a project at [supabase.com](https://supabase.com).
+2. Run [`supabase/schema.sql`](supabase/schema.sql) in its SQL Editor. It creates
+   the destinations table with one example row.
+3. Start the app with your project URL and anon key:
+
+```bash
+flutter run -d chrome --dart-define=SUPABASE_URL=YOUR_URL --dart-define=SUPABASE_ANON_KEY=YOUR_KEY
+```
+
+Supabase then handles login, registration, password reset and the destination
+list. Favorites and bookings are still saved only on the device. This setup has
+not been tested against a live project yet.
+
+## Architecture
+
+The app follows the Flutter team's
+[app architecture guide](https://docs.flutter.dev/app-architecture): MVVM with
+separate UI and data layers.
+
+```
+lib/
+  main.dart            Entry point
+  app.dart             MaterialApp and router
+  config/              Dependency injection, build settings
+  routing/             go_router routes and redirects
+  domain/
+    models/            Immutable data types
+    use_cases/         Logic shared by several view models
+  data/
+    repositories/      An abstract class and its implementations, one folder each
+    services/          Wrappers for storage, location, geocoding and Supabase
+  ui/
+    core/              Theme, shared widgets, shared view models
+    <feature>/
+      view_models/     State and logic for the screen
+      widgets/         The screen and its parts
+  utils/               Command, Result, validators, formatters
+test/                  Tests
+testing/fakes/         Test doubles
+```
+
+When adding a feature:
+
+- Widgets only display state and pass user actions to their view model.
+- View models talk to repositories, never to services directly.
+- Repositories are the single source of truth for their data.
+- Add the route in `lib/routing/router.dart` and any new repository in
+  `lib/config/dependencies.dart`.
+
+## Built with
+
+| Package | Used for |
+|---|---|
+| `material_ui` | Material widgets |
+| `provider` | State management and dependency injection |
+| `go_router` | Navigation |
+| `flutter_map`, `latlong2` | Maps and distances |
+| `geolocator` | Device location |
+| `http` | Place name lookup and city search |
+| `shared_preferences` | On-device storage |
+| `supabase_flutter` | Optional backend |
+| `google_fonts` | The Inter typeface |
+
+## Tests
+
+```bash
+flutter analyze
+flutter test
+```
+
+## Not built yet
+
+Google, Apple, phone and biometric login; trip planner; hotels, packages and
+activities; community feed; chat; reviews; transport; weather; real payments;
+push notifications; settings and dark mode; offline sync.
+
+## Before releasing
+
+- **Place search:** city names come from OpenStreetMap's public
+  [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) server,
+  which is for light use only. Switch to a paid or self-hosted geocoder. The
+  device position is rounded to about 1 km before it is sent.
+- **Map tiles:** the public OpenStreetMap tile server also has a
+  [usage policy](https://operations.osmfoundation.org/policies/tiles/).
+- **Photos:** sample photos load from Wikimedia Commons and Unsplash. Check each
+  photo's license.
