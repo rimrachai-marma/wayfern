@@ -17,7 +17,7 @@ built with Flutter to learn and practise its ecosystem.
 - Light and dark themes, following the device or your choice in Settings
 - Current weather and a 5-day forecast for each destination, from [Open-Meteo](https://open-meteo.com) (free for non-commercial use)
 - Reviews for each destination: read sample reviews and write, edit or delete your own (saved on the device)
-- Hotels, activities and multi-day travel packages on each destination page, with demo booking
+- Hotels, activities, multi-day travel packages and transport on each destination page, with demo booking
 - Community feed with photos, likes and comments
 - Live chat room for each destination
 - Trip planner: create and edit trips, and arrange destinations day by day (saved on the device)
@@ -142,7 +142,7 @@ flutter test
 
 ## Not built yet
 
-Google, Apple, phone and biometric login; private messages; transport; real payments;
+Google, Apple, phone and biometric login; private messages; real payments;
 push notifications.
 
 ## Before releasing

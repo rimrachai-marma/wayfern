@@ -44,6 +44,13 @@ class ListingsSection extends ConsumerWidget {
                 ListingKind.hotel => Icons.hotel_outlined,
                 ListingKind.activity => Icons.local_activity_outlined,
                 ListingKind.package => Icons.luggage_outlined,
+                ListingKind.transport => switch (listing.mode) {
+                  TransportMode.flight => Icons.flight_outlined,
+                  TransportMode.train => Icons.train_outlined,
+                  TransportMode.bus => Icons.directions_bus_outlined,
+                  TransportMode.ferry => Icons.directions_boat_outlined,
+                  null => Icons.commute_outlined,
+                },
               }, color: context.colors.primary),
               title: Text(listing.name),
               subtitle: Text(

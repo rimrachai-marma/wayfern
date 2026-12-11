@@ -46,6 +46,17 @@ void main() {
     }
   });
 
+  testWidgets('books a ride for one day, per person', (tester) async {
+    final booking = await bookFirst(tester, ListingKind.transport);
+
+    expect(booking.listingName, 'Direct flight to Phuket');
+    expect(booking.isActivity, isFalse);
+    expect(booking.rooms, 0);
+    expect(booking.checkOut, booking.checkIn);
+    // Two people at $140.
+    expect(booking.total, 280);
+  });
+
   testWidgets('books a package for several days', (tester) async {
     final booking = await bookFirst(tester, ListingKind.package);
     final start = booking.checkIn;

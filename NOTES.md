@@ -48,7 +48,7 @@ Favorites and bookings are still saved only on the device.
 
 ## Not built yet
 
-Google, Apple, phone and biometric login; private messages; transport; real payments;
+Google, Apple, phone and biometric login; private messages; real payments;
 push notifications.
 
 ## Architecture

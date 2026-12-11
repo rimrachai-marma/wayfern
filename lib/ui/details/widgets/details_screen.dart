@@ -101,6 +101,8 @@ class DetailsScreen extends ConsumerWidget {
                 ListingsSection(destination.id, ListingKind.activity),
                 const _Heading('Travel packages'),
                 ListingsSection(destination.id, ListingKind.package),
+                const _Heading('Getting there'),
+                ListingsSection(destination.id, ListingKind.transport),
                 const _Heading('Weather'),
                 WeatherSection(destination),
                 const _Heading('Travel information'),
