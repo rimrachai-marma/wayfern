@@ -1,0 +1,53 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:wayfern/config/dependencies.dart';
+import 'package:wayfern/ui/community/widgets/community_screen.dart';
+
+import '../../../testing/fakes/fake_local_storage_service.dart';
+
+void main() {
+  testWidgets('post, like, comment and delete', (tester) async {
+    // Tall enough that nothing needs scrolling.
+    tester.view.physicalSize = const Size(500, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: createOverrides(storage: FakeLocalStorageService()),
+        child: const MaterialApp(home: CommunityScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Daniel'), findsOneWidget);
+
+    await tester.tap(find.text('New post'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '  First day in Kyoto  ');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Post'));
+    await tester.pumpAndSettle();
+    expect(find.text('First day in Kyoto'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Like').first);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Unlike'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Comments').first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Looks great');
+    await tester.tap(find.byTooltip('Send'));
+    await tester.pumpAndSettle();
+    expect(find.text('Looks great'), findsOneWidget);
+
+    // Close the comments by tapping above the sheet.
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Delete post'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('First day in Kyoto'), findsNothing);
+  });
+}

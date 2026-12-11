@@ -8,6 +8,8 @@ import 'package:wayfern/routing/routes.dart';
 import 'package:wayfern/ui/auth/widgets/auth_screen.dart';
 import 'package:wayfern/ui/booking/widgets/booking_screen.dart';
 import 'package:wayfern/ui/bookings/widgets/bookings_screen.dart';
+import 'package:wayfern/ui/chat/widgets/chat_screen.dart';
+import 'package:wayfern/ui/community/widgets/community_screen.dart';
 import 'package:wayfern/ui/core/ui/empty_state.dart';
 import 'package:wayfern/ui/details/widgets/details_screen.dart';
 import 'package:wayfern/ui/explore/widgets/explore_screen.dart';
@@ -104,6 +106,10 @@ GoRouter _createRouter(Ref ref, Listenable refresh) {
       GoRoute(path: Routes.settings, builder: (_, _) => const SettingsScreen()),
       GoRoute(path: Routes.trips, builder: (_, _) => const TripsScreen()),
       GoRoute(
+        path: Routes.community,
+        builder: (_, _) => const CommunityScreen(),
+      ),
+      GoRoute(
         path: Routes.tripPath,
         builder: (_, state) => TripScreen(tripId: state.pathParameters['id']!),
       ),
@@ -115,6 +121,14 @@ GoRouter _createRouter(Ref ref, Listenable refresh) {
           (destination) => DetailsScreen(destination: destination),
         ),
         routes: [
+          GoRoute(
+            path: Routes.chatPath,
+            builder: (_, state) => _forDestination(
+              ref,
+              state,
+              (destination) => ChatScreen(destination: destination),
+            ),
+          ),
           GoRoute(
             path: Routes.bookingPath,
             builder: (_, state) => _forDestination(

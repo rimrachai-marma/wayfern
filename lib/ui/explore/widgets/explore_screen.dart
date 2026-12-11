@@ -19,6 +19,11 @@ class ExploreScreen extends ConsumerWidget {
         title: const Text('Explore'),
         actions: [
           IconButton(
+            tooltip: 'Community',
+            icon: const Icon(Icons.forum_outlined),
+            onPressed: () => context.push(Routes.community),
+          ),
+          IconButton(
             tooltip: 'Search',
             icon: const Icon(Icons.search),
             onPressed: () => context.push(Routes.search()),

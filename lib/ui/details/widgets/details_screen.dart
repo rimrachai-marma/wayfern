@@ -81,6 +81,12 @@ class DetailsScreen extends ConsumerWidget {
                 LocationLine(
                   '${destination.location} · ${destination.category}',
                 ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: () => context.push(Routes.chat(destination.id)),
+                  icon: const Icon(Icons.chat_bubble_outline),
+                  label: const Text('Chat with travelers'),
+                ),
                 const _Heading('About'),
                 Text(
                   destination.description,

@@ -15,10 +15,12 @@ abstract final class Routes {
   static const notifications = '/notifications';
   static const settings = '/settings';
   static const trips = '/trips';
+  static const community = '/community';
   static const tripPath = '/trips/:id';
   static const sectionPath = '/section/:name';
   static const destinationPath = '/destination/:id';
   static const bookingPath = 'book';
+  static const chatPath = 'chat';
 
   static String search({String? query, String? category}) => Uri(
     path: searchPath,
@@ -35,4 +37,6 @@ abstract final class Routes {
   static String destination(String id) => '/destination/$id';
 
   static String book(String id) => '${destination(id)}/$bookingPath';
+
+  static String chat(String id) => '${destination(id)}/$chatPath';
 }

@@ -1,0 +1,143 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:wayfern/domain/models/post.dart';
+import 'package:wayfern/ui/community/view_models/community_viewmodel.dart';
+import 'package:wayfern/ui/community/widgets/comments_sheet.dart';
+import 'package:wayfern/ui/core/themes/app_colors.dart';
+import 'package:wayfern/ui/core/themes/theme_context.dart';
+import 'package:wayfern/ui/core/ui/photo.dart';
+import 'package:wayfern/ui/core/ui/snackbar.dart';
+
+class PostCard extends ConsumerWidget {
+  const PostCard(this.post, {super.key});
+
+  final Post post;
+
+  Future<void> _like(BuildContext context, WidgetRef ref) async {
+    final saved = await ref
+        .read(communityViewModelProvider.notifier)
+        .toggleLike(post);
+    if (!saved && context.mounted) {
+      showMessage(context, 'Could not save. Check your internet.');
+    }
+  }
+
+  Future<void> _delete(BuildContext context, WidgetRef ref) async {
+    final viewModel = ref.read(communityViewModelProvider.notifier);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete this post?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final deleted = await viewModel.delete(post);
+    if (!deleted && context.mounted) {
+      showMessage(context, 'Could not delete. Check your internet.');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final canPost = ref.watch(canPostProvider);
+    final bytes = post.imageBytes;
+    final url = post.imageUrl;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: context.colors.surfaceContainer,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 18,
+                backgroundColor: context.colors.primary,
+                child: Text(
+                  post.author.characters.first.toUpperCase(),
+                  style: TextStyle(color: context.colors.onPrimary),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      post.author,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    Text(
+                      MaterialLocalizations.of(context)
+                          .formatShortDate(post.date),
+                      style: TextStyle(
+                        color: context.colors.onSurfaceVariant,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (post.isMine)
+                IconButton(
+                  tooltip: 'Delete post',
+                  icon: const Icon(Icons.delete_outline, size: 20),
+                  onPressed: () => _delete(context, ref),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(post.text),
+          if (bytes != null || url != null) ...[
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: AspectRatio(
+                aspectRatio: 4 / 3,
+                child: bytes != null
+                    ? Image.memory(bytes, fit: BoxFit.cover)
+                    : Photo(url!),
+              ),
+            ),
+          ],
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              IconButton(
+                tooltip: post.liked ? 'Unlike' : 'Like',
+                icon: Icon(
+                  post.liked ? Icons.favorite : Icons.favorite_border,
+                  color: post.liked ? AppColors.alert : null,
+                ),
+                onPressed: canPost ? () => _like(context, ref) : null,
+              ),
+              Text('${post.likes}'),
+              const SizedBox(width: 12),
+              IconButton(
+                tooltip: 'Comments',
+                icon: const Icon(Icons.chat_bubble_outline),
+                onPressed: () => unawaited(showCommentsSheet(context, post.id)),
+              ),
+              Text('${post.comments}'),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

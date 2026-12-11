@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/app.dart';
 import 'package:wayfern/config/dependencies.dart';
 
@@ -43,7 +44,11 @@ void main() {
 
     await tester.tap(find.text('Profile'));
     await settle(tester);
-    await tester.ensureVisible(find.text('Sign in'));
+    await tester.scrollUntilVisible(
+      find.text('Sign in'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.pump();
     await tester.tap(find.text('Sign in'));
     await settle(tester);

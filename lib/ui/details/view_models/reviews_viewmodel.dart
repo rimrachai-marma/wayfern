@@ -31,15 +31,9 @@ class ReviewsViewModel extends Notifier<ReviewsState> {
   /// Returns false when the review could not be saved.
   Future<bool> save({required int rating, required String comment}) {
     final account = ref.read(authRepositoryProvider).account;
-    var author = account?.name ?? 'Guest traveler';
-    // An account without a name is named after its email. Others can read
-    // reviews, so don't show that.
-    if (account != null && author == account.email.split('@').first) {
-      author = 'Traveler';
-    }
     final review = Review(
       destinationId: destinationId,
-      author: author,
+      author: account?.publicName ?? 'Guest traveler',
       rating: rating,
       comment: comment.trim(),
       date: ref.read(clockProvider)(),

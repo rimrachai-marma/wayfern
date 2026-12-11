@@ -24,6 +24,8 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Wayfern needs your photos so you can add one to a post.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Wayfern uses your location to show destinations near you.</string>
 	<key>LSRequiresIPhoneOS</key>

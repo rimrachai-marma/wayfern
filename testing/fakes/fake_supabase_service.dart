@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:wayfern/data/services/supabase_service.dart';
+import 'package:wayfern/domain/models/post.dart';
 
 /// Pretends to be the server, keeping its tables in memory.
 class FakeSupabaseService extends Fake implements SupabaseService {
@@ -9,6 +12,13 @@ class FakeSupabaseService extends Fake implements SupabaseService {
   final reviews = <Map<String, dynamic>>[];
   final favorites = <String>{};
   final destinations = <Map<String, dynamic>>[];
+  final posts = <Map<String, dynamic>>[];
+  final photos = <String>{};
+  final messages = <Map<String, dynamic>>[];
+  final _messageChanges = StreamController<void>.broadcast();
+
+  /// Makes saving a post fail while uploads still work.
+  bool rejectPosts = false;
   bool offline = false;
   User? _user;
 
@@ -126,6 +136,93 @@ class FakeSupabaseService extends Fake implements SupabaseService {
     return [
       for (final row in destinations) {...row},
     ];
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchPosts() async {
+    _checkOnline();
+    return [
+      for (final row in posts) {...row},
+    ];
+  }
+
+  @override
+  Future<void> insertPost(Map<String, dynamic> row) async {
+    _checkOnline();
+    if (rejectPosts) throw Exception('Refused');
+    posts.insert(0, {
+      ...row,
+      'id': 'post-${posts.length}',
+      'user_id': _user!.id,
+      'created_at': '2026-12-11T10:00:00Z',
+      'post_likes': <Map<String, dynamic>>[],
+      'post_comments': [
+        {'count': 0},
+      ],
+    });
+  }
+
+  @override
+  Future<void> deletePost(String id) async {
+    _checkOnline();
+    posts.removeWhere((row) => row['id'] == id);
+  }
+
+  @override
+  Future<String> uploadPhoto(PickedPhoto photo) async {
+    _checkOnline();
+    final path = '${_user!.id}/photo-${photos.length}.jpeg';
+    photos.add(path);
+    return path;
+  }
+
+  @override
+  String photoUrl(String path) => 'https://example.com/$path';
+
+  @override
+  Future<void> deletePhoto(String path) async {
+    _checkOnline();
+    photos.remove(path);
+  }
+
+  @override
+  Future<void> addLike(String postId) async {
+    _checkOnline();
+    (posts.firstWhere((row) => row['id'] == postId)['post_likes']
+            as List<Map<String, dynamic>>)
+        .add({'user_id': _user!.id});
+  }
+
+  @override
+  Stream<List<Map<String, dynamic>>> watchMessages(String destinationId) =>
+      Stream.multi((out) {
+        void emit() => out.add([
+          for (final row in messages)
+            if (row['destination_id'] == destinationId) {...row},
+        ]);
+        emit();
+        final subscription = _messageChanges.stream.listen((_) => emit());
+        out.onCancel = subscription.cancel;
+      });
+
+  @override
+  Future<void> insertMessage(Map<String, dynamic> row) async {
+    _checkOnline();
+    messages.insert(0, {
+      ...row,
+      'id': 'message-${messages.length}',
+      'user_id': _user!.id,
+      'deleted': false,
+      'created_at': '2026-12-11T10:00:00Z',
+    });
+    _messageChanges.add(null);
+  }
+
+  @override
+  Future<void> deleteMessage(String id) async {
+    _checkOnline();
+    messages.firstWhere((row) => row['id'] == id)['deleted'] = true;
+    _messageChanges.add(null);
   }
 
   void _checkOnline() {

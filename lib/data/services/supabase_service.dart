@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:wayfern/config/environment.dart';
+import 'package:wayfern/domain/models/post.dart';
 
 /// Thin wrapper around the Supabase client.
 class SupabaseService {
@@ -80,6 +81,90 @@ class SupabaseService {
 
   Future<void> removeFavorite(String destinationId) =>
       _client.from('favorites').delete().eq('destination_id', destinationId);
+
+  static const _photoBucket = 'post-photos';
+
+  /// The latest posts, each with who liked it and how many comments it has.
+  /// Supabase follows the foreign keys to fetch those in the same request.
+  Future<List<Map<String, dynamic>>> fetchPosts() => _client
+      .from('posts')
+      .select('*, post_likes(user_id), post_comments(count)')
+      .order('created_at', ascending: false)
+      .limit(50);
+
+  Future<void> insertPost(Map<String, dynamic> row) =>
+      _client.from('posts').insert(row);
+
+  Future<void> deletePost(String id) =>
+      _client.from('posts').delete().eq('id', id);
+
+  /// Uploads to the user's own folder and returns the file's path.
+  Future<String> uploadPhoto(PickedPhoto photo) async {
+    final extension = photo.contentType.split('/').last;
+    final path =
+        '${currentUser!.id}/${DateTime.now().microsecondsSinceEpoch}.$extension';
+    await _client.storage
+        .from(_photoBucket)
+        .uploadBinary(
+          path,
+          photo.bytes,
+          fileOptions: FileOptions(contentType: photo.contentType),
+        );
+    return path;
+  }
+
+  String photoUrl(String path) =>
+      _client.storage.from(_photoBucket).getPublicUrl(path);
+
+  Future<void> deletePhoto(String path) =>
+      _client.storage.from(_photoBucket).remove([path]);
+
+  Future<void> addLike(String postId) => _client
+      .from('post_likes')
+      .upsert(
+        {'post_id': postId},
+        onConflict: 'post_id,user_id',
+        ignoreDuplicates: true,
+      );
+
+  /// Row level security limits this to the user's own like.
+  Future<void> removeLike(String postId) => _client
+      .from('post_likes')
+      .delete()
+      .eq('post_id', postId)
+      .eq('user_id', currentUser!.id);
+
+  Future<List<Map<String, dynamic>>> fetchComments(String postId) => _client
+      .from('post_comments')
+      .select()
+      .eq('post_id', postId)
+      .order('created_at', ascending: true);
+
+  Future<void> insertComment(Map<String, dynamic> row) =>
+      _client.from('post_comments').insert(row);
+
+  Future<void> deleteComment(String id) =>
+      _client.from('post_comments').delete().eq('id', id);
+
+  /// The room's latest messages, sent again whenever one is added or changed.
+  /// The first answer is a normal query; after that Supabase pushes changes
+  /// over a connection that stays open (a WebSocket).
+  Stream<List<Map<String, dynamic>>> watchMessages(String destinationId) =>
+      _client
+          .from('messages')
+          .stream(primaryKey: ['id'])
+          .eq('destination_id', destinationId)
+          .order('created_at', ascending: false)
+          .limit(100);
+
+  Future<void> insertMessage(Map<String, dynamic> row) =>
+      _client.from('messages').insert(row);
+
+  /// Marks the message deleted and wipes its text.
+  Future<void> deleteMessage(String id) => _client
+      .from('messages')
+      .update({'deleted': true, 'body': 'deleted'})
+      .eq('id', id);
 
   /// Everyone's reviews, newest first.
   Future<List<Map<String, dynamic>>> fetchReviews() =>

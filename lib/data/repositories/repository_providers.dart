@@ -3,6 +3,12 @@ import 'package:wayfern/data/repositories/auth/auth_repository.dart';
 import 'package:wayfern/data/repositories/auth/auth_repository_local.dart';
 import 'package:wayfern/data/repositories/booking/booking_repository.dart';
 import 'package:wayfern/data/repositories/booking/booking_repository_local.dart';
+import 'package:wayfern/data/repositories/chat/chat_repository.dart';
+import 'package:wayfern/data/repositories/chat/chat_repository_local.dart';
+import 'package:wayfern/data/repositories/chat/chat_repository_supabase.dart';
+import 'package:wayfern/data/repositories/community/community_repository.dart';
+import 'package:wayfern/data/repositories/community/community_repository_local.dart';
+import 'package:wayfern/data/repositories/community/community_repository_supabase.dart';
 import 'package:wayfern/data/repositories/destination/destination_repository.dart';
 import 'package:wayfern/data/repositories/destination/destination_repository_local.dart';
 import 'package:wayfern/data/repositories/destination/destination_repository_supabase.dart';
@@ -49,6 +55,20 @@ final destinationRepositoryProvider = Provider<DestinationRepository>((ref) {
           supabase: supabase,
           storage: ref.watch(localStorageServiceProvider),
         );
+});
+
+final communityRepositoryProvider = Provider<CommunityRepository>((ref) {
+  final supabase = ref.watch(supabaseServiceProvider);
+  return supabase == null
+      ? CommunityRepositoryLocal()
+      : CommunityRepositorySupabase(supabase: supabase);
+});
+
+final chatRepositoryProvider = Provider<ChatRepository>((ref) {
+  final supabase = ref.watch(supabaseServiceProvider);
+  return supabase == null
+      ? ChatRepositoryLocal()
+      : ChatRepositorySupabase(supabase: supabase);
 });
 
 final settingsRepositoryProvider = Provider<SettingsRepository>(

@@ -48,6 +48,12 @@ void main() {
 
     await tester.tap(find.text('Profile'));
     await settle(tester);
+    await tester.scrollUntilVisible(
+      find.text('Settings'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Settings'));
     await settle(tester);
     await tester.tap(find.text('Dark'));
