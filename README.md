@@ -44,11 +44,21 @@ valid email can log in.
 
 1. Create a project at [supabase.com](https://supabase.com).
 2. Run [`supabase/schema.sql`](supabase/schema.sql) in its SQL Editor. It creates
-   the destinations table with one example row.
-3. Start the app with your project URL and anon key:
+   the destinations table and fills it with the sample destinations.
+3. Create `supabase.env.json` in the project root with your project URL and
+   publishable (anon) key. Git ignores this file.
+
+```json
+{
+  "SUPABASE_URL": "YOUR_URL",
+  "SUPABASE_ANON_KEY": "YOUR_KEY"
+}
+```
+
+4. Start the app with it:
 
 ```bash
-flutter run -d chrome --dart-define=SUPABASE_URL=YOUR_URL --dart-define=SUPABASE_ANON_KEY=YOUR_KEY
+flutter run -d chrome --dart-define-from-file=supabase.env.json
 ```
 
 Supabase then handles login, registration, password reset and the destination
