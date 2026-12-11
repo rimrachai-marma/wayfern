@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wayfern/data/services/connectivity_service.dart';
 import 'package:wayfern/data/services/geocoding_service.dart';
 import 'package:wayfern/data/services/local_storage_service.dart';
 import 'package:wayfern/data/services/location_service.dart';
@@ -24,6 +25,9 @@ final geocodingServiceProvider = Provider<GeocodingService>(
 final weatherServiceProvider = Provider<WeatherService>(
   (_) => const WeatherService(),
 );
+
+/// Null in tests, which count as online. The app passes the real one in.
+final connectivityServiceProvider = Provider<ConnectivityService?>((_) => null);
 
 /// The current time, replaceable in tests.
 final clockProvider = Provider<DateTime Function()>((_) => DateTime.now);

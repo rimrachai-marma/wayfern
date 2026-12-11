@@ -45,7 +45,10 @@ final destinationRepositoryProvider = Provider<DestinationRepository>((ref) {
   final supabase = ref.watch(supabaseServiceProvider);
   return supabase == null
       ? DestinationRepositoryLocal()
-      : DestinationRepositorySupabase(supabase: supabase);
+      : DestinationRepositorySupabase(
+          supabase: supabase,
+          storage: ref.watch(localStorageServiceProvider),
+        );
 });
 
 final settingsRepositoryProvider = Provider<SettingsRepository>(

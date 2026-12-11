@@ -139,7 +139,7 @@ flutter test
 ## Not built yet
 
 Google, Apple, phone and biometric login; packages; community feed; chat; transport; real payments;
-push notifications; offline sync.
+push notifications.
 
 ## Before releasing
 

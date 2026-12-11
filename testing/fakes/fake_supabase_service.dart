@@ -8,6 +8,7 @@ class FakeSupabaseService extends Fake implements SupabaseService {
   final trips = <Map<String, dynamic>>[];
   final reviews = <Map<String, dynamic>>[];
   final favorites = <String>{};
+  final destinations = <Map<String, dynamic>>[];
   bool offline = false;
   User? _user;
 
@@ -117,6 +118,14 @@ class FakeSupabaseService extends Fake implements SupabaseService {
   Future<void> removeFavorite(String destinationId) async {
     _checkOnline();
     favorites.remove(destinationId);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchDestinations() async {
+    _checkOnline();
+    return [
+      for (final row in destinations) {...row},
+    ];
   }
 
   void _checkOnline() {

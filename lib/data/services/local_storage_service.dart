@@ -27,6 +27,7 @@ class SharedPreferencesStorageService implements LocalStorageService {
   /// Every key the app stores. Add new ones here.
   static const _keys = {
     'onboardingDone',
+    'savedDestinations',
     'name',
     'email',
     'isGuest',

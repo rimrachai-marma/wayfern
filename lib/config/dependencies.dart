@@ -5,6 +5,7 @@ import 'package:wayfern/data/repositories/favorite/favorite_repository_supabase.
 import 'package:wayfern/data/repositories/repository_providers.dart';
 import 'package:wayfern/data/repositories/review/review_repository_supabase.dart';
 import 'package:wayfern/data/repositories/trip/trip_repository_supabase.dart';
+import 'package:wayfern/data/services/connectivity_service.dart';
 import 'package:wayfern/data/services/geocoding_service.dart';
 import 'package:wayfern/data/services/local_storage_service.dart';
 import 'package:wayfern/data/services/location_service.dart';
@@ -19,9 +20,12 @@ List<Override> createOverrides({
   LocationService? locationService,
   GeocodingService? geocodingService,
   WeatherService? weatherService,
+  ConnectivityService? connectivityService,
 }) {
   return [
     localStorageServiceProvider.overrideWithValue(storage),
+    if (connectivityService != null)
+      connectivityServiceProvider.overrideWithValue(connectivityService),
     if (supabase != null) ...[
       supabaseServiceProvider.overrideWithValue(supabase),
       authRepositoryProvider.overrideWith(AuthRepositorySupabase.new),

@@ -47,7 +47,7 @@ Favorites and bookings are still saved only on the device.
 ## Not built yet
 
 Google, Apple, phone and biometric login; packages; community feed; chat; transport; real payments;
-push notifications; offline sync.
+push notifications.
 
 ## Architecture
 

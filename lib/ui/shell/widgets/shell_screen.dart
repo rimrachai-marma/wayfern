@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/ui/core/themes/theme_context.dart';
+import 'package:wayfern/ui/core/ui/offline_banner.dart';
 
 /// Hosts the bottom navigation tabs.
 class ShellScreen extends StatelessWidget {
@@ -19,7 +20,12 @@ class ShellScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: shell,
+      body: Column(
+        children: [
+          Expanded(child: shell),
+          const OfflineBanner(),
+        ],
+      ),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
