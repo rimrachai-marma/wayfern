@@ -1,15 +1,14 @@
-import 'package:wayfern/data/repositories/favorite/favorite_repository.dart';
-import 'package:wayfern/ui/core/view_models/view_model.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wayfern/data/repositories/repository_providers.dart';
 
-/// Shared by every heart button in the app.
-class FavoritesViewModel extends ViewModel {
-  FavoritesViewModel({required FavoriteRepository favoriteRepository})
-    : _favorites = favoriteRepository,
-      super([favoriteRepository]);
+/// Shared by every heart button in the app. The state is the saved ids.
+final favoritesViewModelProvider =
+    NotifierProvider<FavoritesViewModel, Set<String>>(FavoritesViewModel.new);
 
-  final FavoriteRepository _favorites;
+class FavoritesViewModel extends Notifier<Set<String>> {
+  @override
+  Set<String> build() => ref.watch(favoriteRepositoryProvider);
 
-  bool isFavorite(String id) => _favorites.ids.contains(id);
-
-  Future<void> toggle(String id) => _favorites.toggle(id);
+  Future<void> toggle(String id) =>
+      ref.read(favoriteRepositoryProvider.notifier).toggle(id);
 }

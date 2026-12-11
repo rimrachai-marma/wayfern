@@ -1,14 +1,13 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/ui/bookings/view_models/bookings_viewmodel.dart';
 import 'package:wayfern/ui/bookings/widgets/booking_card.dart';
 import 'package:wayfern/ui/core/ui/empty_state.dart';
 
-class BookingsScreen extends StatelessWidget {
-  const BookingsScreen({required this.viewModel, super.key});
+class BookingsScreen extends ConsumerWidget {
+  const BookingsScreen({super.key});
 
-  final BookingsViewModel viewModel;
-
-  Future<void> _cancel(BuildContext context, String id) async {
+  Future<void> _cancel(BuildContext context, WidgetRef ref, String id) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
@@ -25,17 +24,18 @@ class BookingsScreen extends StatelessWidget {
         ],
       ),
     );
-    if (confirmed ?? false) await viewModel.cancel(id);
+    if (confirmed ?? false) {
+      await ref.read(bookingsViewModelProvider.notifier).cancel(id);
+    }
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       appBar: AppBar(title: const Text('My Bookings')),
-      body: ListenableBuilder(
-        listenable: viewModel,
-        builder: (context, _) {
-          final items = viewModel.items;
+      body: Consumer(
+        builder: (context, ref, _) {
+          final items = ref.watch(bookingsViewModelProvider);
           if (items.isEmpty) {
             return const EmptyState(
               icon: Icons.luggage_outlined,
@@ -49,7 +49,7 @@ class BookingsScreen extends StatelessWidget {
             separatorBuilder: (_, _) => const SizedBox(height: 14),
             itemBuilder: (_, i) => BookingCard(
               items[i],
-              onCancel: () => _cancel(context, items[i].booking.id),
+              onCancel: () => _cancel(context, ref, items[i].booking.id),
             ),
           );
         },

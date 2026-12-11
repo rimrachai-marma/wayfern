@@ -1,58 +1,84 @@
 import 'dart:async';
 
-import 'package:wayfern/data/repositories/auth/auth_repository.dart';
-import 'package:wayfern/data/repositories/destination/destination_repository.dart';
-import 'package:wayfern/data/repositories/history/history_repository.dart';
-import 'package:wayfern/data/repositories/location/location_repository.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wayfern/data/repositories/repository_providers.dart';
 import 'package:wayfern/domain/models/destination.dart';
 import 'package:wayfern/domain/use_cases/destination_sections.dart';
-import 'package:wayfern/ui/core/view_models/view_model.dart';
 
-class HomeViewModel extends ViewModel {
-  HomeViewModel({
-    required AuthRepository authRepository,
-    required DestinationRepository destinationRepository,
-    required HistoryRepository historyRepository,
-    required LocationRepository locationRepository,
-  }) : _auth = authRepository,
-       _location = locationRepository,
-       _destinations = destinationRepository,
-       _history = historyRepository,
-       super([authRepository, historyRepository, locationRepository]) {
-    unawaited(_location.refresh());
-  }
+final homeViewModelProvider =
+    NotifierProvider.autoDispose<HomeViewModel, HomeState>(HomeViewModel.new);
 
-  final AuthRepository _auth;
-  final DestinationRepository _destinations;
-  final HistoryRepository _history;
-  final LocationRepository _location;
-  String _category = allCategory;
+class HomeState {
+  const HomeState({
+    required this.category,
+    required this.userName,
+    required this.locationLabel,
+    required this.isLocating,
+    required this.nearby,
+    required this.recommended,
+    required this.favorites,
+    required this.recentlyViewed,
+  });
 
-  String get category => _category;
-  String? get userName => _auth.account?.name;
-  String get locationLabel => _location.location.label;
-  bool get isLocating => _location.isLocating;
+  final String category;
+  final String? userName;
+  final String locationLabel;
+  final bool isLocating;
 
   /// Follows the selected category chip.
-  List<Destination> get nearby => destinationsIn(
-    DestinationSection.nearby,
-    _destinations.destinations,
-    category: _category,
-    from: _location.location,
-  );
+  final List<Destination> nearby;
+  final List<Destination> recommended;
+  final List<Destination> favorites;
+  final List<Destination> recentlyViewed;
+}
 
-  List<Destination> get recommended => _preview(DestinationSection.recommended);
-
-  List<Destination> get favorites => _preview(DestinationSection.favorites);
-
-  List<Destination> _preview(DestinationSection section) =>
-      destinationsIn(section, _destinations.destinations).take(6).toList();
-
-  List<Destination> get recentlyViewed =>
-      _history.recentlyViewedIds.map(_destinations.findById).nonNulls.toList();
-
-  void selectCategory(String category) {
-    _category = category;
-    notifyListeners();
+class HomeViewModel extends Notifier<HomeState> {
+  @override
+  HomeState build() {
+    // Listening, rather than watching, keeps the selected category when the
+    // data changes.
+    ref
+      ..listen(authRepositoryProvider, (_, _) => _update())
+      ..listen(historyRepositoryProvider, (_, _) => _update())
+      ..listen(locationRepositoryProvider, (_, _) => _update());
+    final location = ref.read(locationRepositoryProvider.notifier);
+    // A provider may not change another one while it is being built.
+    scheduleMicrotask(() => unawaited(location.refresh()));
+    return _stateFor(allCategory);
   }
+
+  void selectCategory(String category) => state = _stateFor(category);
+
+  void _update() => state = _stateFor(state.category);
+
+  HomeState _stateFor(String category) {
+    final destinations = ref.read(destinationRepositoryProvider);
+    final location = ref.read(locationRepositoryProvider);
+    final all = destinations.destinations;
+    return HomeState(
+      category: category,
+      userName: ref.read(authRepositoryProvider).account?.name,
+      locationLabel: location.location.label,
+      isLocating: location.isLocating,
+      nearby: destinationsIn(
+        DestinationSection.nearby,
+        all,
+        category: category,
+        from: location.location,
+      ),
+      recommended: _preview(DestinationSection.recommended, all),
+      favorites: _preview(DestinationSection.favorites, all),
+      recentlyViewed: ref
+          .read(historyRepositoryProvider)
+          .viewed
+          .map(destinations.findById)
+          .nonNulls
+          .toList(),
+    );
+  }
+
+  List<Destination> _preview(
+    DestinationSection section,
+    List<Destination> all,
+  ) => destinationsIn(section, all).take(6).toList();
 }

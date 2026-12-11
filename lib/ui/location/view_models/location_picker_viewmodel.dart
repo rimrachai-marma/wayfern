@@ -1,60 +1,70 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wayfern/data/repositories/location/location_repository.dart';
+import 'package:wayfern/data/repositories/repository_providers.dart';
 import 'package:wayfern/domain/models/user_location.dart';
-import 'package:wayfern/ui/core/view_models/view_model.dart';
 
-class LocationPickerViewModel extends ViewModel {
-  LocationPickerViewModel({required LocationRepository locationRepository})
-    : _location = locationRepository;
+final locationPickerViewModelProvider =
+    NotifierProvider.autoDispose<LocationPickerViewModel, LocationPickerState>(
+      LocationPickerViewModel.new,
+    );
 
-  final LocationRepository _location;
+class LocationPickerState {
+  const LocationPickerState({
+    this.results = const [],
+    this.isBusy = false,
+    this.message,
+  });
 
-  List<UserLocation> _results = const [];
-  bool _isBusy = false;
-  String? _message;
-
-  List<UserLocation> get results => _results;
-  bool get isBusy => _isBusy;
+  final List<UserLocation> results;
+  final bool isBusy;
 
   /// Why there is nothing to show, if something went wrong.
-  String? get message => _message;
+  final String? message;
+}
+
+class LocationPickerViewModel extends Notifier<LocationPickerState> {
+  @override
+  LocationPickerState build() => const LocationPickerState();
+
+  LocationRepository get _location =>
+      ref.read(locationRepositoryProvider.notifier);
 
   Future<void> search(String query) async {
     final text = query.trim();
-    if (text.isEmpty || _isBusy) return;
-    _start();
+    if (text.isEmpty || state.isBusy) return;
+    final repository = _location;
+    state = LocationPickerState(results: state.results, isBusy: true);
+    LocationPickerState next;
     try {
-      _results = await _location.search(text);
-      if (_results.isEmpty) _message = 'No places found for "$text"';
+      final results = await repository.search(text);
+      next = LocationPickerState(
+        results: results,
+        message: results.isEmpty ? 'No places found for "$text"' : null,
+      );
     } on Exception {
-      _results = const [];
-      _message = 'Search failed. Check your connection and try again.';
+      next = const LocationPickerState(
+        message: 'Search failed. Check your connection and try again.',
+      );
     }
-    _finish();
+    // The sheet may have been closed while waiting.
+    if (ref.mounted) state = next;
   }
 
   /// Returns true if the device location is now in use.
   Future<bool> useCurrentLocation() async {
-    if (_isBusy) return false;
-    _start();
+    if (state.isBusy) return false;
+    state = LocationPickerState(results: state.results, isBusy: true);
     final found = await _location.useDevice();
-    if (!found) {
-      _message =
-          'Location access is blocked or off. Search for a city instead.';
+    if (ref.mounted) {
+      state = LocationPickerState(
+        results: state.results,
+        message: found
+            ? null
+            : 'Location access is blocked or off. Search for a city instead.',
+      );
     }
-    _finish();
     return found;
   }
 
   Future<void> choose(UserLocation place) => _location.choose(place);
-
-  void _start() {
-    _isBusy = true;
-    _message = null;
-    notifyListeners();
-  }
-
-  void _finish() {
-    _isBusy = false;
-    notifyListeners();
-  }
 }

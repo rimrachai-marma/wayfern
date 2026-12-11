@@ -54,7 +54,8 @@ not been tested against a live project yet.
 
 The app follows the Flutter team's
 [app architecture guide](https://docs.flutter.dev/app-architecture): MVVM with
-separate UI and data layers.
+separate UI and data layers. State management and dependency injection use
+[Riverpod](https://riverpod.dev): repositories and view models are `Notifier`s.
 
 ```
 lib/
@@ -73,7 +74,7 @@ lib/
     <feature>/
       view_models/     State and logic for the screen
       widgets/         The screen and its parts
-  utils/               Command, Result, validators, formatters
+  utils/               Result, validators, formatters
 test/                  Tests
 testing/fakes/         Test doubles
 ```
@@ -83,15 +84,15 @@ When adding a feature:
 - Widgets only display state and pass user actions to their view model.
 - View models talk to repositories, never to services directly.
 - Repositories are the single source of truth for their data.
-- Add the route in `lib/routing/router.dart` and any new repository in
-  `lib/config/dependencies.dart`.
+- Add the route in `lib/routing/router.dart` and any new repository provider in
+  `lib/data/repositories/repository_providers.dart`.
 
 ## Built with
 
 | Package | Used for |
 |---|---|
 | `material_ui` | Material widgets |
-| `provider` | State management and dependency injection |
+| `flutter_riverpod` | State management and dependency injection |
 | `go_router` | Navigation |
 | `flutter_map`, `latlong2` | Maps and distances |
 | `geolocator` | Device location |

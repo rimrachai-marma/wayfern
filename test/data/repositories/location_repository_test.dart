@@ -1,5 +1,8 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:wayfern/data/repositories/location/location_repository_device.dart';
+import 'package:wayfern/config/dependencies.dart';
+import 'package:wayfern/data/repositories/location/location_repository.dart';
+import 'package:wayfern/data/repositories/repository_providers.dart';
 import 'package:wayfern/data/services/geocoding_service.dart';
 import 'package:wayfern/data/services/location_service.dart';
 import 'package:wayfern/domain/models/user_location.dart';
@@ -9,87 +12,83 @@ import '../../../testing/fakes/fake_location_services.dart';
 
 void main() {
   const tokyo = (lat: 35.68, lng: 139.69);
+  const sylhet = UserLocation(lat: 24.89, lng: 91.87, label: 'Sylhet');
+
+  ProviderContainer create({
+    FakeLocalStorageService? storage,
+    Coordinates? position,
+    String? name,
+  }) => ProviderContainer.test(
+    overrides: createOverrides(
+      storage: storage ?? FakeLocalStorageService(),
+      locationService: FakeLocationService(position),
+      geocodingService: FakeGeocodingService(name),
+    ),
+  );
+
+  LocationRepository repositoryOf(ProviderContainer container) =>
+      container.read(locationRepositoryProvider.notifier);
+
+  LocationState stateOf(ProviderContainer container) =>
+      container.read(locationRepositoryProvider);
 
   test('uses the device position and its name', () async {
-    final repository = LocationRepositoryDevice(
-      locationService: FakeLocationService(tokyo),
-      geocodingService: FakeGeocodingService('Tokyo, Japan'),
-      storage: FakeLocalStorageService(),
-    );
+    final app = create(position: tokyo, name: 'Tokyo, Japan');
 
-    expect(await repository.useDevice(), isTrue);
-    expect(repository.location.label, 'Tokyo, Japan');
-    expect(repository.location.lat, tokyo.lat);
+    expect(await repositoryOf(app).useDevice(), isTrue);
+    expect(stateOf(app).location.label, 'Tokyo, Japan');
+    expect(stateOf(app).location.lat, tokyo.lat);
   });
 
   test('keeps the fallback when permission is denied', () async {
-    final repository = LocationRepositoryDevice(
-      locationService: FakeLocationService(),
-      geocodingService: FakeGeocodingService(),
-      storage: FakeLocalStorageService(),
-    );
+    final app = create();
 
-    expect(await repository.useDevice(), isFalse);
-    expect(repository.location, UserLocation.fallback);
-    expect(repository.isLocating, isFalse);
+    expect(await repositoryOf(app).useDevice(), isFalse);
+    expect(stateOf(app).location, UserLocation.fallback);
+    expect(stateOf(app).isLocating, isFalse);
   });
 
   test('keeps the position when its name is unknown', () async {
-    final repository = LocationRepositoryDevice(
-      locationService: FakeLocationService(tokyo),
-      geocodingService: FakeGeocodingService(),
-      storage: FakeLocalStorageService(),
-    );
+    final app = create(position: tokyo);
 
-    await repository.refresh();
+    await repositoryOf(app).refresh();
 
-    expect(repository.location.label, 'Your location');
-    expect(repository.location.lng, tokyo.lng);
+    expect(stateOf(app).location.label, 'Your location');
+    expect(stateOf(app).location.lng, tokyo.lng);
   });
-
-  const sylhet = UserLocation(lat: 24.89, lng: 91.87, label: 'Sylhet');
-
-  LocationRepositoryDevice create(
-    FakeLocalStorageService storage, [
-    Coordinates? position,
-  ]) => LocationRepositoryDevice(
-    locationService: FakeLocationService(position),
-    geocodingService: FakeGeocodingService('Tokyo, Japan'),
-    storage: storage,
-  );
 
   test('a chosen place survives a restart and is not overwritten', () async {
     final storage = FakeLocalStorageService();
-    await create(storage).choose(sylhet);
+    await repositoryOf(create(storage: storage)).choose(sylhet);
 
-    final restarted = create(storage, tokyo);
-    await restarted.refresh();
+    final restarted = create(storage: storage, position: tokyo);
+    await repositoryOf(restarted).refresh();
 
-    expect(restarted.isManual, isTrue);
-    expect(restarted.location.label, 'Sylhet');
+    expect(stateOf(restarted).isManual, isTrue);
+    expect(stateOf(restarted).location.label, 'Sylhet');
   });
 
   test('switching to the device location forgets the chosen place', () async {
     final storage = FakeLocalStorageService();
-    final repository = create(storage, tokyo);
-    await repository.choose(sylhet);
+    final app = create(storage: storage, position: tokyo, name: 'Tokyo, Japan');
+    await repositoryOf(app).choose(sylhet);
 
-    await repository.useDevice();
+    await repositoryOf(app).useDevice();
 
-    expect(repository.isManual, isFalse);
-    expect(repository.location.label, 'Tokyo, Japan');
+    expect(stateOf(app).isManual, isFalse);
+    expect(stateOf(app).location.label, 'Tokyo, Japan');
     expect(storage.values, isEmpty);
   });
 
   test('a slow device lookup does not replace a newer choice', () async {
-    final repository = create(FakeLocalStorageService(), tokyo);
+    final app = create(position: tokyo);
 
-    final lookup = repository.useDevice();
-    await repository.choose(sylhet);
+    final lookup = repositoryOf(app).useDevice();
+    await repositoryOf(app).choose(sylhet);
     await lookup;
 
-    expect(repository.location.label, 'Sylhet');
-    expect(repository.isLocating, isFalse);
+    expect(stateOf(app).location.label, 'Sylhet');
+    expect(stateOf(app).isLocating, isFalse);
   });
 
   test('reads places from a search reply', () {

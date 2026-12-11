@@ -1,21 +1,19 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/ui/core/ui/destination_tile.dart';
 import 'package:wayfern/ui/core/ui/empty_state.dart';
 import 'package:wayfern/ui/wishlist/view_models/wishlist_viewmodel.dart';
 
-class WishlistScreen extends StatelessWidget {
-  const WishlistScreen({required this.viewModel, super.key});
-
-  final WishlistViewModel viewModel;
+class WishlistScreen extends ConsumerWidget {
+  const WishlistScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       appBar: AppBar(title: const Text('Wishlist')),
-      body: ListenableBuilder(
-        listenable: viewModel,
-        builder: (context, _) {
-          final saved = viewModel.saved;
+      body: Consumer(
+        builder: (context, ref, _) {
+          final saved = ref.watch(wishlistViewModelProvider);
           if (saved.isEmpty) {
             return const EmptyState(
               icon: Icons.favorite_border,

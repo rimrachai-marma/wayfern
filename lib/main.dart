@@ -1,5 +1,5 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:provider/provider.dart';
 import 'package:wayfern/app.dart';
 import 'package:wayfern/config/dependencies.dart';
 import 'package:wayfern/data/services/local_storage_service.dart';
@@ -11,8 +11,8 @@ Future<void> main() async {
   final supabase = await SupabaseService.tryInitialize();
 
   runApp(
-    MultiProvider(
-      providers: createDependencies(storage: storage, supabase: supabase),
+    ProviderScope(
+      overrides: createOverrides(storage: storage, supabase: supabase),
       child: const WayfernApp(),
     ),
   );

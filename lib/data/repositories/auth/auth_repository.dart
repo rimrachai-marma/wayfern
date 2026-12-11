@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wayfern/domain/models/account.dart';
 import 'package:wayfern/utils/result.dart';
 
@@ -11,17 +11,22 @@ typedef SignUpDetails = ({
   String password,
 });
 
-/// Owns the user session and notifies listeners when it changes.
-abstract class AuthRepository extends ChangeNotifier {
-  /// True once [restore] has finished.
-  bool get isReady;
+/// The user session.
+class AuthState {
+  const AuthState({this.isReady = false, this.account, this.isGuest = false});
 
+  /// True once [AuthRepository.restore] has finished.
+  final bool isReady;
+  final Account? account;
+  final bool isGuest;
+
+  bool get isSignedIn => account != null || isGuest;
+}
+
+/// Owns the user session.
+abstract class AuthRepository extends Notifier<AuthState> {
   /// True when there is no real backend behind sign in.
   bool get isDemo;
-
-  Account? get account;
-  bool get isGuest;
-  bool get isSignedIn => account != null || isGuest;
 
   Future<void> restore();
 

@@ -1,0 +1,24 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wayfern/data/services/geocoding_service.dart';
+import 'package:wayfern/data/services/local_storage_service.dart';
+import 'package:wayfern/data/services/location_service.dart';
+import 'package:wayfern/data/services/supabase_service.dart';
+
+/// Storage has to be opened before the app starts, so it is always overridden.
+final localStorageServiceProvider = Provider<LocalStorageService>(
+  (_) => throw UnimplementedError('Override this with createOverrides'),
+);
+
+/// Null in demo mode.
+final supabaseServiceProvider = Provider<SupabaseService?>((_) => null);
+
+final locationServiceProvider = Provider<LocationService>(
+  (_) => const LocationService(),
+);
+
+final geocodingServiceProvider = Provider<GeocodingService>(
+  (_) => const GeocodingService(),
+);
+
+/// The current time, replaceable in tests.
+final clockProvider = Provider<DateTime Function()>((_) => DateTime.now);

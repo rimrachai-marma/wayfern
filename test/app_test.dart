@@ -1,5 +1,5 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:provider/provider.dart';
 import 'package:wayfern/app.dart';
 import 'package:wayfern/config/dependencies.dart';
 
@@ -17,8 +17,8 @@ void main() {
   ) async {
     final storage = FakeLocalStorageService();
     await tester.pumpWidget(
-      MultiProvider(
-        providers: createDependencies(
+      ProviderScope(
+        overrides: createOverrides(
           storage: storage,
           locationService: FakeLocationService(),
         ),

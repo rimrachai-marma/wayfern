@@ -1,45 +1,44 @@
 import 'package:wayfern/data/repositories/history/history_repository.dart';
 import 'package:wayfern/data/services/local_storage_service.dart';
+import 'package:wayfern/data/services/service_providers.dart';
 
 class HistoryRepositoryLocal extends HistoryRepository {
-  HistoryRepositoryLocal({required LocalStorageService storage})
-    : _storage = storage,
-      _viewed = storage.getStringList(_viewedKey) ?? [],
-      _searches = storage.getStringList(_searchKey) ?? [];
-
   static const _viewedKey = 'recentlyViewed';
   static const _searchKey = 'recentSearches';
 
-  final LocalStorageService _storage;
-  List<String> _viewed;
-  List<String> _searches;
+  LocalStorageService get _storage => ref.read(localStorageServiceProvider);
 
   @override
-  List<String> get recentlyViewedIds => List.unmodifiable(_viewed);
-
-  @override
-  List<String> get recentSearches => List.unmodifiable(_searches);
+  History build() {
+    final storage = ref.watch(localStorageServiceProvider);
+    return (
+      viewed: storage.getStringList(_viewedKey) ?? const [],
+      searches: storage.getStringList(_searchKey) ?? const [],
+    );
+  }
 
   @override
   Future<void> addViewed(String id) async {
-    _viewed = [id, ..._viewed.where((e) => e != id)].take(6).toList();
-    notifyListeners();
-    await _storage.setStringList(_viewedKey, _viewed);
+    final viewed = [id, ...state.viewed.where((e) => e != id)].take(6).toList();
+    state = (viewed: viewed, searches: state.searches);
+    await _storage.setStringList(_viewedKey, viewed);
   }
 
   @override
   Future<void> addSearch(String query) async {
     final term = query.trim();
     if (term.isEmpty) return;
-    _searches = [term, ..._searches.where((e) => e != term)].take(5).toList();
-    notifyListeners();
-    await _storage.setStringList(_searchKey, _searches);
+    final searches = [
+      term,
+      ...state.searches.where((e) => e != term),
+    ].take(5).toList();
+    state = (viewed: state.viewed, searches: searches);
+    await _storage.setStringList(_searchKey, searches);
   }
 
   @override
   Future<void> clearSearches() async {
-    _searches = [];
-    notifyListeners();
+    state = (viewed: state.viewed, searches: const []);
     await _storage.remove(_searchKey);
   }
 }

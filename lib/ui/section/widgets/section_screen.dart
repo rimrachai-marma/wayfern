@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/ui/core/ui/category_chips.dart';
 import 'package:wayfern/ui/core/ui/destination_tile.dart';
@@ -5,24 +6,25 @@ import 'package:wayfern/ui/core/ui/empty_state.dart';
 import 'package:wayfern/ui/section/view_models/section_viewmodel.dart';
 
 /// Every destination in one home screen section.
-class SectionScreen extends StatelessWidget {
-  const SectionScreen({required this.viewModel, super.key});
+class SectionScreen extends ConsumerWidget {
+  const SectionScreen({required this.args, super.key});
 
-  final SectionViewModel viewModel;
+  final SectionArgs args;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      appBar: AppBar(title: Text(viewModel.section.title)),
-      body: ListenableBuilder(
-        listenable: viewModel,
-        builder: (context, _) {
-          final places = viewModel.places;
+      appBar: AppBar(title: Text(args.section.title)),
+      body: Consumer(
+        builder: (context, ref, _) {
+          final state = ref.watch(sectionViewModelProvider(args));
+          final viewModel = ref.read(sectionViewModelProvider(args).notifier);
+          final places = state.places;
           return Column(
             children: [
               const SizedBox(height: 8),
               CategoryChips(
-                selected: viewModel.category,
+                selected: state.category,
                 onSelected: viewModel.selectCategory,
               ),
               Expanded(

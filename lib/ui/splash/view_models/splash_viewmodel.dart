@@ -1,28 +1,19 @@
-import 'package:wayfern/data/repositories/auth/auth_repository.dart';
-import 'package:wayfern/data/repositories/destination/destination_repository.dart';
-import 'package:wayfern/ui/core/view_models/view_model.dart';
-import 'package:wayfern/utils/command.dart';
-import 'package:wayfern/utils/result.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wayfern/data/repositories/repository_providers.dart';
 
-class SplashViewModel extends ViewModel {
-  SplashViewModel({
-    required AuthRepository authRepository,
-    required DestinationRepository destinationRepository,
-  }) : _auth = authRepository,
-       _destinations = destinationRepository;
+final splashViewModelProvider =
+    NotifierProvider.autoDispose<SplashViewModel, void>(SplashViewModel.new);
 
+class SplashViewModel extends Notifier<void> {
   /// Long enough for the logo animation to finish.
   static const minimumDuration = Duration(milliseconds: 2200);
 
-  final AuthRepository _auth;
-  final DestinationRepository _destinations;
+  @override
+  void build() {}
 
-  late final load = Command0<void>(() async {
-    await Future.wait([
-      _auth.restore(),
-      _destinations.load(),
-      Future<void>.delayed(minimumDuration),
-    ]);
-    return const Result.ok(null);
-  });
+  Future<void> load() => Future.wait([
+    ref.read(authRepositoryProvider.notifier).restore(),
+    ref.read(destinationRepositoryProvider).load(),
+    Future<void>.delayed(minimumDuration),
+  ]);
 }

@@ -1,25 +1,31 @@
-import 'package:wayfern/data/repositories/destination/destination_repository.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wayfern/data/repositories/repository_providers.dart';
 import 'package:wayfern/domain/models/destination.dart';
 import 'package:wayfern/domain/use_cases/search_destinations.dart';
-import 'package:wayfern/ui/core/view_models/view_model.dart';
 
-class ExploreViewModel extends ViewModel {
-  ExploreViewModel({required DestinationRepository destinationRepository})
-    : _destinations = destinationRepository;
+final exploreViewModelProvider =
+    NotifierProvider.autoDispose<ExploreViewModel, ExploreState>(
+      ExploreViewModel.new,
+    );
 
-  final DestinationRepository _destinations;
-  String _category = allCategory;
+typedef ExploreState = ({
+  String category,
+  List<String> countries,
+  List<Destination> popular,
+});
 
-  String get category => _category;
+class ExploreViewModel extends Notifier<ExploreState> {
+  @override
+  ExploreState build() => _stateFor(allCategory);
 
-  List<String> get countries =>
-      _destinations.destinations.map((d) => d.country).toSet().toList()..sort();
+  void selectCategory(String category) => state = _stateFor(category);
 
-  List<Destination> get popular =>
-      searchDestinations(_destinations.destinations, category: _category);
-
-  void selectCategory(String value) {
-    _category = value;
-    notifyListeners();
+  ExploreState _stateFor(String category) {
+    final all = ref.read(destinationRepositoryProvider).destinations;
+    return (
+      category: category,
+      countries: all.map((d) => d.country).toSet().toList()..sort(),
+      popular: searchDestinations(all, category: category),
+    );
   }
 }

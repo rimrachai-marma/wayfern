@@ -1,10 +1,8 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wayfern/domain/models/booking.dart';
 
-abstract class BookingRepository extends ChangeNotifier {
-  /// Newest first.
-  List<Booking> get bookings;
-
+/// The user's bookings, newest first.
+abstract class BookingRepository extends Notifier<List<Booking>> {
   Future<void> add(Booking booking);
 
   Future<void> cancel(String id);

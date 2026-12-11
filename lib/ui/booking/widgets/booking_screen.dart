@@ -1,5 +1,7 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:wayfern/domain/models/destination.dart';
 import 'package:wayfern/domain/models/quote.dart';
 import 'package:wayfern/ui/booking/view_models/booking_viewmodel.dart';
 import 'package:wayfern/ui/booking/widgets/counter_row.dart';
@@ -10,19 +12,20 @@ import 'package:wayfern/ui/core/ui/snackbar.dart';
 import 'package:wayfern/utils/formatters.dart';
 
 /// Stay booking with price breakdown. No real payment is taken.
-class BookingScreen extends StatefulWidget {
-  const BookingScreen({required this.viewModel, super.key});
+class BookingScreen extends ConsumerStatefulWidget {
+  const BookingScreen({required this.destination, super.key});
 
-  final BookingViewModel viewModel;
+  final Destination destination;
 
   @override
-  State<BookingScreen> createState() => _BookingScreenState();
+  ConsumerState<BookingScreen> createState() => _BookingScreenState();
 }
 
-class _BookingScreenState extends State<BookingScreen> {
+class _BookingScreenState extends ConsumerState<BookingScreen> {
   final _coupon = TextEditingController();
 
-  BookingViewModel get _viewModel => widget.viewModel;
+  BookingViewModel get _viewModel =>
+      ref.read(bookingViewModelProvider(widget.destination).notifier);
 
   @override
   void dispose() {
@@ -32,13 +35,14 @@ class _BookingScreenState extends State<BookingScreen> {
 
   Future<void> _pickDates() async {
     final today = DateUtils.dateOnly(DateTime.now());
+    final state = ref.read(bookingViewModelProvider(widget.destination));
     final picked = await showDateRangePicker(
       context: context,
       firstDate: today,
       lastDate: DateUtils.addDaysToDate(today, 365),
       initialDateRange: DateTimeRange(
-        start: _viewModel.checkIn,
-        end: _viewModel.checkOut,
+        start: state.checkIn,
+        end: state.checkOut,
       ),
     );
     if (picked == null) return;
@@ -56,7 +60,7 @@ class _BookingScreenState extends State<BookingScreen> {
   }
 
   Future<void> _confirm() async {
-    await _viewModel.confirm.execute();
+    await _viewModel.confirm();
     if (!mounted) return;
     await showDialog<void>(
       context: context,
@@ -69,7 +73,7 @@ class _BookingScreenState extends State<BookingScreen> {
         ),
         title: const Text('Booking confirmed'),
         content: Text(
-          'Your stay at ${_viewModel.destination.name} is saved under '
+          'Your stay at ${widget.destination.name} is saved under '
           'Bookings.',
           textAlign: TextAlign.center,
         ),
@@ -87,68 +91,66 @@ class _BookingScreenState extends State<BookingScreen> {
   @override
   Widget build(BuildContext context) {
     final dates = MaterialLocalizations.of(context);
+    final state = ref.watch(bookingViewModelProvider(widget.destination));
     return Scaffold(
       appBar: AppBar(title: const Text('Book your stay')),
-      body: ListenableBuilder(
-        listenable: Listenable.merge([_viewModel, _viewModel.confirm]),
-        builder: (context, _) => ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            DestinationTile(_viewModel.destination, tappable: false),
-            const SizedBox(height: 16),
-            ListTile(
-              tileColor: AppColors.surface,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
-              ),
-              leading: const Icon(Icons.date_range, color: AppColors.primary),
-              title: Text(
-                '${dates.formatMediumDate(_viewModel.checkIn)} – '
-                '${dates.formatMediumDate(_viewModel.checkOut)}',
-              ),
-              subtitle: Text(pluralize(_viewModel.nights, 'night')),
-              trailing: const Icon(Icons.edit_outlined),
-              onTap: _pickDates,
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          DestinationTile(widget.destination, tappable: false),
+          const SizedBox(height: 16),
+          ListTile(
+            tileColor: AppColors.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
             ),
-            CounterRow(
-              label: 'Guests',
-              value: _viewModel.guests,
-              max: BookingViewModel.maxGuests,
-              onChanged: _viewModel.setGuests,
+            leading: const Icon(Icons.date_range, color: AppColors.primary),
+            title: Text(
+              '${dates.formatMediumDate(state.checkIn)} – '
+              '${dates.formatMediumDate(state.checkOut)}',
             ),
-            CounterRow(
-              label: 'Rooms',
-              value: _viewModel.rooms,
-              max: BookingViewModel.maxRooms,
-              onChanged: _viewModel.setRooms,
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _coupon,
-              textCapitalization: TextCapitalization.characters,
-              decoration: InputDecoration(
-                hintText: 'Coupon code (try ${Quote.couponCode})',
-                suffixIcon: TextButton(
-                  onPressed: _applyCoupon,
-                  child: const Text('Apply'),
-                ),
+            subtitle: Text(pluralize(state.nights, 'night')),
+            trailing: const Icon(Icons.edit_outlined),
+            onTap: _pickDates,
+          ),
+          CounterRow(
+            label: 'Guests',
+            value: state.guests,
+            max: BookingViewModel.maxGuests,
+            onChanged: _viewModel.setGuests,
+          ),
+          CounterRow(
+            label: 'Rooms',
+            value: state.rooms,
+            max: BookingViewModel.maxRooms,
+            onChanged: _viewModel.setRooms,
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _coupon,
+            textCapitalization: TextCapitalization.characters,
+            decoration: InputDecoration(
+              hintText: 'Coupon code (try ${Quote.couponCode})',
+              suffixIcon: TextButton(
+                onPressed: _applyCoupon,
+                child: const Text('Apply'),
               ),
             ),
-            const SizedBox(height: 20),
-            PriceSummary(_viewModel.quote),
-            const SizedBox(height: 20),
-            FilledButton(
-              onPressed: _viewModel.confirm.running ? null : _confirm,
-              child: const Text('Confirm booking'),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Demo booking. No payment is taken.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.muted, fontSize: 12),
-            ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 20),
+          PriceSummary(state.quote),
+          const SizedBox(height: 20),
+          FilledButton(
+            onPressed: state.isSaving ? null : _confirm,
+            child: const Text('Confirm booking'),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Demo booking. No payment is taken.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: AppColors.muted, fontSize: 12),
+          ),
+        ],
       ),
     );
   }

@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/ui/auth/view_models/auth_viewmodel.dart';
 import 'package:wayfern/ui/auth/widgets/auth_field.dart';
@@ -7,16 +8,14 @@ import 'package:wayfern/utils/result.dart';
 import 'package:wayfern/utils/validators.dart';
 
 /// Login and registration in one screen.
-class AuthScreen extends StatefulWidget {
-  const AuthScreen({required this.viewModel, super.key});
-
-  final AuthViewModel viewModel;
+class AuthScreen extends ConsumerStatefulWidget {
+  const AuthScreen({super.key});
 
   @override
-  State<AuthScreen> createState() => _AuthScreenState();
+  ConsumerState<AuthScreen> createState() => _AuthScreenState();
 }
 
-class _AuthScreenState extends State<AuthScreen> {
+class _AuthScreenState extends ConsumerState<AuthScreen> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _username = TextEditingController();
@@ -25,7 +24,8 @@ class _AuthScreenState extends State<AuthScreen> {
   final _password = TextEditingController();
   final _confirm = TextEditingController();
 
-  AuthViewModel get _viewModel => widget.viewModel;
+  AuthViewModel get _viewModel => ref.read(authViewModelProvider.notifier);
+  AuthFormState get _state => ref.read(authViewModelProvider);
 
   @override
   void dispose() {
@@ -37,7 +37,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
   Future<void> _submit() async {
     if (!_form.currentState!.validate()) return;
-    if (_viewModel.isRegistering) {
+    if (_state.isRegistering) {
       await _register();
     } else {
       await _signIn();
@@ -45,22 +45,19 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Future<void> _signIn() async {
-    await _viewModel.signIn.execute((
-      email: _email.text.trim(),
-      password: _password.text,
-    ));
+    final result = await _viewModel.signIn(_email.text.trim(), _password.text);
     if (!mounted) return;
-    if (_viewModel.signIn.result case Failure(:final error)) {
+    if (result case Failure(:final error)) {
       showMessage(context, 'Could not sign in: $error');
     }
   }
 
   Future<void> _register() async {
-    if (!_viewModel.termsAccepted) {
+    if (!_state.termsAccepted) {
       showMessage(context, 'Please accept the terms and conditions');
       return;
     }
-    await _viewModel.signUp.execute((
+    final result = await _viewModel.signUp((
       name: _name.text.trim(),
       username: _username.text.trim(),
       email: _email.text.trim(),
@@ -68,13 +65,13 @@ class _AuthScreenState extends State<AuthScreen> {
       password: _password.text,
     ));
     if (!mounted) return;
-    switch (_viewModel.signUp.result) {
+    switch (result) {
       case Failure(:final error):
         showMessage(context, 'Could not register: $error');
       case Ok(value: true):
         showMessage(context, 'Check your email to confirm your account');
         _viewModel.showSignIn();
-      default:
+      case Ok():
     }
   }
 
@@ -83,11 +80,11 @@ class _AuthScreenState extends State<AuthScreen> {
       showMessage(context, 'Type your email above first');
       return;
     }
-    await _viewModel.resetPassword.execute(_email.text.trim());
+    final result = await _viewModel.resetPassword(_email.text.trim());
     if (!mounted) return;
-    showMessage(context, switch (_viewModel.resetPassword.result) {
+    showMessage(context, switch (result) {
       Failure(:final error) => 'Could not send email: $error',
-      _ => 'Password reset email sent',
+      Ok() => 'Password reset email sent',
     });
   }
 
@@ -98,29 +95,24 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Rebuilds the form when its state changes.
+    ref.watch(authViewModelProvider);
     return Scaffold(
       body: SafeArea(
         child: Form(
           key: _form,
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
-            child: ListenableBuilder(
-              listenable: Listenable.merge([
-                _viewModel,
-                _viewModel.signIn,
-                _viewModel.signUp,
-              ]),
-              builder: (context, _) => Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(height: 24),
-                  ..._header(),
-                  const SizedBox(height: 24),
-                  ..._fields(),
-                  const SizedBox(height: 8),
-                  ..._actions(),
-                ],
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: 24),
+                ..._header(),
+                const SizedBox(height: 24),
+                ..._fields(),
+                const SizedBox(height: 8),
+                ..._actions(),
+              ],
             ),
           ),
         ),
@@ -129,7 +121,7 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   List<Widget> _header() {
-    final registering = _viewModel.isRegistering;
+    final registering = _state.isRegistering;
     return [
       Text(
         registering ? 'Create account' : 'Welcome back',
@@ -153,7 +145,7 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   List<Widget> _fields() {
-    final registering = _viewModel.isRegistering;
+    final registering = _state.isRegistering;
     return [
       if (registering) ...[
         AuthField(
@@ -187,7 +179,7 @@ class _AuthScreenState extends State<AuthScreen> {
         controller: _password,
         hint: 'Password',
         icon: Icons.lock_outline,
-        hidden: _viewModel.passwordHidden,
+        hidden: _state.passwordHidden,
         onToggleHidden: _viewModel.togglePasswordVisibility,
         validator: registering ? validatePassword : validateRequired,
       ),
@@ -196,13 +188,13 @@ class _AuthScreenState extends State<AuthScreen> {
           controller: _confirm,
           hint: 'Confirm password',
           icon: Icons.lock_outline,
-          hidden: _viewModel.passwordHidden,
+          hidden: _state.passwordHidden,
           onToggleHidden: _viewModel.togglePasswordVisibility,
           validator: (value) =>
               value == _password.text ? null : 'Passwords do not match',
         ),
         CheckboxListTile(
-          value: _viewModel.termsAccepted,
+          value: _state.termsAccepted,
           contentPadding: EdgeInsets.zero,
           controlAffinity: ListTileControlAffinity.leading,
           title: const Text('I accept the terms and conditions'),
@@ -221,8 +213,8 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   List<Widget> _actions() {
-    final registering = _viewModel.isRegistering;
-    final busy = _viewModel.signIn.running || _viewModel.signUp.running;
+    final registering = _state.isRegistering;
+    final busy = _state.isBusy;
     final submitLabel = registering ? 'Register' : 'Log in';
     return [
       FilledButton(

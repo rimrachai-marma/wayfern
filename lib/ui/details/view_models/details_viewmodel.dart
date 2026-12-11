@@ -1,35 +1,33 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:wayfern/data/repositories/destination/destination_repository.dart';
-import 'package:wayfern/data/repositories/history/history_repository.dart';
+import 'package:wayfern/data/repositories/repository_providers.dart';
 import 'package:wayfern/domain/models/destination.dart';
-import 'package:wayfern/ui/core/view_models/view_model.dart';
 
 typedef NearbyPlace = ({Destination destination, int distanceKm});
 
-class DetailsViewModel extends ViewModel {
-  DetailsViewModel({
-    required this.destination,
-    required DestinationRepository destinationRepository,
-    required HistoryRepository historyRepository,
-  }) : _destinations = destinationRepository {
-    // Deferred so listeners are not notified while widgets are building.
-    scheduleMicrotask(() => historyRepository.addViewed(destination.id));
-  }
+final detailsViewModelProvider = NotifierProvider.autoDispose
+    .family<DetailsViewModel, List<NearbyPlace>, Destination>(
+      DetailsViewModel.new,
+    );
+
+/// The state is up to three other destinations in the same country.
+class DetailsViewModel extends Notifier<List<NearbyPlace>> {
+  DetailsViewModel(this.destination);
 
   final Destination destination;
-  final DestinationRepository _destinations;
 
-  String get shareText =>
-      '${destination.name}, ${destination.location}. Found on Wayfern.';
+  @override
+  List<NearbyPlace> build() {
+    final history = ref.read(historyRepositoryProvider.notifier);
+    // A provider may not change another one while it is being built.
+    scheduleMicrotask(() => history.addViewed(destination.id));
 
-  /// Up to three other destinations in the same country.
-  List<NearbyPlace> get nearby {
     const distance = Distance();
     final here = LatLng(destination.lat, destination.lng);
     return [
-      for (final other in _destinations.destinations)
+      for (final other in ref.watch(destinationRepositoryProvider).destinations)
         if (other.id != destination.id && other.country == destination.country)
           (
             destination: other,
@@ -38,4 +36,7 @@ class DetailsViewModel extends ViewModel {
           ),
     ].take(3).toList();
   }
+
+  String get shareText =>
+      '${destination.name}, ${destination.location}. Found on Wayfern.';
 }

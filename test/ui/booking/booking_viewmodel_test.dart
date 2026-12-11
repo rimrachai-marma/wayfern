@@ -1,39 +1,52 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:wayfern/data/repositories/booking/booking_repository_local.dart';
+import 'package:wayfern/config/dependencies.dart';
+import 'package:wayfern/data/repositories/repository_providers.dart';
 import 'package:wayfern/data/services/sample_data.dart';
+import 'package:wayfern/data/services/service_providers.dart';
 import 'package:wayfern/ui/booking/view_models/booking_viewmodel.dart';
 
 import '../../../testing/fakes/fake_local_storage_service.dart';
 
 void main() {
-  late BookingRepositoryLocal repository;
-  late BookingViewModel viewModel;
+  final provider = bookingViewModelProvider(
+    sampleDestinations.firstWhere((d) => d.id == 'eiffel'),
+  );
+  late ProviderContainer container;
 
   setUp(() {
-    repository = BookingRepositoryLocal(storage: FakeLocalStorageService());
-    viewModel = BookingViewModel(
-      destination: sampleDestinations.firstWhere((d) => d.id == 'eiffel'),
-      bookingRepository: repository,
-      now: () => DateTime(2026, 12, 11),
-    );
+    container =
+        ProviderContainer.test(
+            overrides: [
+              ...createOverrides(storage: FakeLocalStorageService()),
+              clockProvider.overrideWithValue(() => DateTime(2026, 12, 11)),
+            ],
+          )
+          // Keeps the auto-disposed view model alive during the test.
+          ..listen(provider, (_, _) {});
   });
 
   test('starts with a three night stay a week from today', () {
-    expect(viewModel.checkIn, DateTime(2026, 12, 18));
-    expect(viewModel.nights, 3);
-    expect(viewModel.quote.total, closeTo(430.08, 0.001));
+    final state = container.read(provider);
+
+    expect(state.checkIn, DateTime(2026, 12, 18));
+    expect(state.nights, 3);
+    expect(state.quote.total, closeTo(430.08, 0.001));
   });
 
   test('rejects a stay shorter than one night', () {
     final day = DateTime(2027);
 
-    expect(viewModel.setDates(day, day), isFalse);
-    expect(viewModel.nights, 3);
+    expect(container.read(provider.notifier).setDates(day, day), isFalse);
+    expect(container.read(provider).nights, 3);
   });
 
   test('confirm saves the booking', () async {
-    await viewModel.confirm.execute();
+    await container.read(provider.notifier).confirm();
 
-    expect(repository.bookings.single.destinationId, 'eiffel');
+    expect(
+      container.read(bookingRepositoryProvider).single.destinationId,
+      'eiffel',
+    );
   });
 }

@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:wayfern/domain/models/destination.dart';
 import 'package:wayfern/routing/routes.dart';
 import 'package:wayfern/ui/core/themes/app_colors.dart';
 import 'package:wayfern/ui/core/ui/destination_info.dart';
@@ -12,20 +14,20 @@ import 'package:wayfern/ui/details/view_models/details_viewmodel.dart';
 import 'package:wayfern/ui/details/widgets/location_map.dart';
 import 'package:wayfern/ui/details/widgets/travel_info.dart';
 
-class DetailsScreen extends StatelessWidget {
-  const DetailsScreen({required this.viewModel, super.key});
+class DetailsScreen extends ConsumerWidget {
+  const DetailsScreen({required this.destination, super.key});
 
-  final DetailsViewModel viewModel;
+  final Destination destination;
 
-  Future<void> _share(BuildContext context) async {
-    await Clipboard.setData(ClipboardData(text: viewModel.shareText));
+  Future<void> _share(BuildContext context, String text) async {
+    await Clipboard.setData(ClipboardData(text: text));
     if (context.mounted) showMessage(context, 'Copied to clipboard');
   }
 
   @override
-  Widget build(BuildContext context) {
-    final destination = viewModel.destination;
-    final nearby = viewModel.nearby;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final provider = detailsViewModelProvider(destination);
+    final nearby = ref.watch(provider);
     return Scaffold(
       body: CustomScrollView(
         slivers: [
@@ -46,7 +48,8 @@ class DetailsScreen extends StatelessWidget {
                 tooltip: 'Share',
                 style: IconButton.styleFrom(backgroundColor: Colors.white),
                 icon: const Icon(Icons.share_outlined, color: AppColors.text),
-                onPressed: () => _share(context),
+                onPressed: () =>
+                    _share(context, ref.read(provider.notifier).shareText),
               ),
               const SizedBox(width: 6),
               FavoriteButton(destination.id),

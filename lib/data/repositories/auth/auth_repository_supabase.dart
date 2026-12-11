@@ -1,45 +1,29 @@
 import 'package:wayfern/data/repositories/auth/auth_repository.dart';
 import 'package:wayfern/data/services/local_storage_service.dart';
+import 'package:wayfern/data/services/service_providers.dart';
 import 'package:wayfern/data/services/supabase_service.dart';
 import 'package:wayfern/domain/models/account.dart';
 import 'package:wayfern/utils/result.dart';
 
 class AuthRepositorySupabase extends AuthRepository {
-  AuthRepositorySupabase({required this._supabase, required this._storage});
-
   static const _guestKey = 'isGuest';
 
-  final SupabaseService _supabase;
-  final LocalStorageService _storage;
-  bool _isGuest = false;
-  bool _isReady = false;
-
-  @override
-  bool get isReady => _isReady;
+  SupabaseService get _supabase => ref.read(supabaseServiceProvider)!;
+  LocalStorageService get _storage => ref.read(localStorageServiceProvider);
 
   @override
   bool get isDemo => false;
 
   @override
-  bool get isGuest => _isGuest;
-
-  @override
-  Account? get account {
-    final user = _supabase.currentUser;
-    if (user == null) return null;
-    final email = user.email ?? '';
-    return Account(
-      name:
-          user.userMetadata?['full_name'] as String? ?? email.split('@').first,
-      email: email,
-    );
-  }
+  AuthState build() => const AuthState();
 
   @override
   Future<void> restore() async {
-    _isGuest = _storage.getBool(_guestKey) ?? false;
-    _isReady = true;
-    notifyListeners();
+    state = AuthState(
+      isReady: true,
+      account: _account(),
+      isGuest: _storage.getBool(_guestKey) ?? false,
+    );
   }
 
   @override
@@ -69,9 +53,8 @@ class AuthRepositorySupabase extends AuthRepository {
 
   @override
   Future<void> continueAsGuest() async {
-    _isGuest = true;
     await _storage.setBool(_guestKey, value: true);
-    notifyListeners();
+    state = AuthState(isReady: true, account: _account(), isGuest: true);
   }
 
   @override
@@ -81,8 +64,18 @@ class AuthRepositorySupabase extends AuthRepository {
   }
 
   Future<void> _leaveGuestMode() async {
-    _isGuest = false;
     await _storage.remove(_guestKey);
-    notifyListeners();
+    state = AuthState(isReady: true, account: _account());
+  }
+
+  Account? _account() {
+    final user = _supabase.currentUser;
+    if (user == null) return null;
+    final email = user.email ?? '';
+    return Account(
+      name:
+          user.userMetadata?['full_name'] as String? ?? email.split('@').first,
+      email: email,
+    );
   }
 }

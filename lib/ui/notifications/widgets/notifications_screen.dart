@@ -1,13 +1,12 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/domain/models/app_notification.dart';
 import 'package:wayfern/ui/core/themes/app_colors.dart';
 import 'package:wayfern/ui/core/ui/empty_state.dart';
 import 'package:wayfern/ui/notifications/view_models/notifications_viewmodel.dart';
 
-class NotificationsScreen extends StatelessWidget {
-  const NotificationsScreen({required this.viewModel, super.key});
-
-  final NotificationsViewModel viewModel;
+class NotificationsScreen extends ConsumerWidget {
+  const NotificationsScreen({super.key});
 
   static IconData _icon(NotificationKind kind) => switch (kind) {
     NotificationKind.offer => Icons.local_offer_outlined,
@@ -16,7 +15,9 @@ class NotificationsScreen extends StatelessWidget {
   };
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final notifications = ref.watch(notificationsViewModelProvider);
+    final viewModel = ref.read(notificationsViewModelProvider.notifier);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Notifications'),
@@ -28,10 +29,8 @@ class NotificationsScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: ListenableBuilder(
-        listenable: viewModel,
-        builder: (context, _) {
-          final notifications = viewModel.notifications;
+      body: Builder(
+        builder: (context) {
           if (notifications.isEmpty) {
             return const EmptyState(
               icon: Icons.notifications_none,

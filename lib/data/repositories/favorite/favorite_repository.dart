@@ -1,8 +1,6 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-abstract class FavoriteRepository extends ChangeNotifier {
-  /// Ids of the saved destinations.
-  Set<String> get ids;
-
+/// Ids of the saved destinations.
+abstract class FavoriteRepository extends Notifier<Set<String>> {
   Future<void> toggle(String id);
 }

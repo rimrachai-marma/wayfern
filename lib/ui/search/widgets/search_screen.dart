@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/ui/core/themes/app_colors.dart';
 import 'package:wayfern/ui/core/ui/category_chips.dart';
@@ -8,19 +9,20 @@ import 'package:wayfern/ui/core/ui/empty_state.dart';
 import 'package:wayfern/ui/search/view_models/search_viewmodel.dart';
 import 'package:wayfern/ui/search/widgets/search_filters.dart';
 
-class SearchScreen extends StatefulWidget {
-  const SearchScreen({required this.viewModel, super.key});
+class SearchScreen extends ConsumerStatefulWidget {
+  const SearchScreen({required this.args, super.key});
 
-  final SearchViewModel viewModel;
+  final SearchArgs args;
 
   @override
-  State<SearchScreen> createState() => _SearchScreenState();
+  ConsumerState<SearchScreen> createState() => _SearchScreenState();
 }
 
-class _SearchScreenState extends State<SearchScreen> {
-  late final _text = TextEditingController(text: widget.viewModel.query);
+class _SearchScreenState extends ConsumerState<SearchScreen> {
+  late final _text = TextEditingController(text: widget.args.query);
 
-  SearchViewModel get _viewModel => widget.viewModel;
+  SearchViewModel get _viewModel =>
+      ref.read(searchViewModelProvider(widget.args).notifier);
 
   @override
   void dispose() {
@@ -38,7 +40,7 @@ class _SearchScreenState extends State<SearchScreen> {
       showModalBottomSheet<void>(
         context: context,
         showDragHandle: true,
-        builder: (_) => SearchFilters(viewModel: _viewModel),
+        builder: (_) => SearchFilters(args: widget.args),
       ),
     );
   }
@@ -47,10 +49,10 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Search')),
-      body: ListenableBuilder(
-        listenable: _viewModel,
-        builder: (context, _) {
-          final results = _viewModel.results;
+      body: Consumer(
+        builder: (context, ref, _) {
+          final state = ref.watch(searchViewModelProvider(widget.args));
+          final results = state.results;
           return Column(
             children: [
               Padding(
@@ -72,13 +74,12 @@ class _SearchScreenState extends State<SearchScreen> {
                 ),
               ),
               CategoryChips(
-                selected: _viewModel.category,
+                selected: state.category,
                 onSelected: _viewModel.selectCategory,
               ),
-              if (_viewModel.query.isEmpty &&
-                  _viewModel.recentSearches.isNotEmpty)
+              if (state.query.isEmpty && state.recentSearches.isNotEmpty)
                 _RecentSearches(
-                  searches: _viewModel.recentSearches,
+                  searches: state.recentSearches,
                   onSelected: _useRecent,
                   onClear: _viewModel.clearHistory,
                 ),

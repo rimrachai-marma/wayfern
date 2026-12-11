@@ -1,45 +1,33 @@
 import 'package:wayfern/data/repositories/auth/auth_repository.dart';
 import 'package:wayfern/data/services/local_storage_service.dart';
+import 'package:wayfern/data/services/service_providers.dart';
 import 'package:wayfern/domain/models/account.dart';
 import 'package:wayfern/utils/result.dart';
 
 /// Demo sign in: any well-formed credentials work and no password is stored.
 class AuthRepositoryLocal extends AuthRepository {
-  AuthRepositoryLocal({required this._storage});
-
   static const _nameKey = 'name';
   static const _emailKey = 'email';
   static const _guestKey = 'isGuest';
 
-  final LocalStorageService _storage;
-  Account? _account;
-  bool _isGuest = false;
-  bool _isReady = false;
-
-  @override
-  bool get isReady => _isReady;
+  LocalStorageService get _storage => ref.read(localStorageServiceProvider);
 
   @override
   bool get isDemo => true;
 
   @override
-  Account? get account => _account;
-
-  @override
-  bool get isGuest => _isGuest;
+  AuthState build() => const AuthState();
 
   @override
   Future<void> restore() async {
     final email = _storage.getString(_emailKey);
-    if (email != null) {
-      _account = Account(
-        name: _storage.getString(_nameKey) ?? '',
-        email: email,
-      );
-    }
-    _isGuest = _storage.getBool(_guestKey) ?? false;
-    _isReady = true;
-    notifyListeners();
+    state = AuthState(
+      isReady: true,
+      account: email == null
+          ? null
+          : Account(name: _storage.getString(_nameKey) ?? '', email: email),
+      isGuest: _storage.getBool(_guestKey) ?? false,
+    );
   }
 
   @override
@@ -60,27 +48,22 @@ class AuthRepositoryLocal extends AuthRepository {
 
   @override
   Future<void> continueAsGuest() async {
-    _isGuest = true;
     await _storage.setBool(_guestKey, value: true);
-    notifyListeners();
+    state = AuthState(isReady: true, account: state.account, isGuest: true);
   }
 
   @override
   Future<void> signOut() async {
-    _account = null;
-    _isGuest = false;
     await _storage.remove(_nameKey);
     await _storage.remove(_emailKey);
     await _storage.remove(_guestKey);
-    notifyListeners();
+    state = const AuthState(isReady: true);
   }
 
   Future<void> _save(Account account) async {
-    _account = account;
-    _isGuest = false;
     await _storage.setString(_nameKey, account.name);
     await _storage.setString(_emailKey, account.email);
     await _storage.remove(_guestKey);
-    notifyListeners();
+    state = AuthState(isReady: true, account: account);
   }
 }

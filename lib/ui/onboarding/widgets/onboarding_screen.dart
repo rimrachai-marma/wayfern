@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/routing/routes.dart';
@@ -7,20 +8,18 @@ import 'package:wayfern/ui/core/themes/app_colors.dart';
 import 'package:wayfern/ui/onboarding/view_models/onboarding_viewmodel.dart';
 import 'package:wayfern/ui/onboarding/widgets/onboarding_page.dart';
 
-class OnboardingScreen extends StatefulWidget {
-  const OnboardingScreen({required this.viewModel, super.key});
-
-  final OnboardingViewModel viewModel;
+class OnboardingScreen extends ConsumerStatefulWidget {
+  const OnboardingScreen({super.key});
 
   @override
-  State<OnboardingScreen> createState() => _OnboardingScreenState();
+  ConsumerState<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
-class _OnboardingScreenState extends State<OnboardingScreen> {
+class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _pages = PageController();
 
   Future<void> _finish() async {
-    await widget.viewModel.complete.execute();
+    await ref.read(onboardingViewModelProvider.notifier).complete();
     if (mounted) context.go(Routes.login);
   }
 
@@ -41,15 +40,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final viewModel = widget.viewModel;
+    final viewModel = ref.read(onboardingViewModelProvider.notifier);
     return Scaffold(
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(20),
-          child: ListenableBuilder(
-            listenable: viewModel,
-            builder: (context, _) {
-              final isLast = viewModel.page == onboardingPages.length - 1;
+          child: Consumer(
+            builder: (context, ref, _) {
+              final page = ref.watch(onboardingViewModelProvider);
+              final isLast = page == onboardingPages.length - 1;
               return Column(
                 children: [
                   SizedBox(
@@ -72,10 +71,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       itemBuilder: (_, i) => OnboardingPage(onboardingPages[i]),
                     ),
                   ),
-                  _PageDots(
-                    count: onboardingPages.length,
-                    current: viewModel.page,
-                  ),
+                  _PageDots(count: onboardingPages.length, current: page),
                   const SizedBox(height: 24),
                   FilledButton(
                     onPressed: isLast ? _finish : _next,

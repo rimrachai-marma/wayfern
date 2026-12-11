@@ -1,48 +1,78 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wayfern/data/repositories/auth/auth_repository.dart';
-import 'package:wayfern/ui/core/view_models/view_model.dart';
-import 'package:wayfern/utils/command.dart';
+import 'package:wayfern/data/repositories/repository_providers.dart';
+import 'package:wayfern/utils/result.dart';
 
-class AuthViewModel extends ViewModel {
-  AuthViewModel({required AuthRepository authRepository})
-    : _auth = authRepository {
-    signIn = Command1((c) => _auth.signIn(c.email, c.password));
-    signUp = Command1(_auth.signUp);
-    resetPassword = Command1(_auth.resetPassword);
-  }
+final authViewModelProvider =
+    NotifierProvider.autoDispose<AuthViewModel, AuthFormState>(
+      AuthViewModel.new,
+    );
 
-  final AuthRepository _auth;
-  bool _isRegistering = false;
-  bool _termsAccepted = false;
-  bool _passwordHidden = true;
+class AuthFormState {
+  const AuthFormState({
+    this.isRegistering = false,
+    this.termsAccepted = false,
+    this.passwordHidden = true,
+    this.isBusy = false,
+  });
 
-  late final Command1<void, ({String email, String password})> signIn;
-  late final Command1<bool, SignUpDetails> signUp;
-  late final Command1<void, String> resetPassword;
+  final bool isRegistering;
+  final bool termsAccepted;
+  final bool passwordHidden;
+
+  /// True while signing in or registering.
+  final bool isBusy;
+
+  AuthFormState copyWith({
+    bool? isRegistering,
+    bool? termsAccepted,
+    bool? passwordHidden,
+    bool? isBusy,
+  }) => AuthFormState(
+    isRegistering: isRegistering ?? this.isRegistering,
+    termsAccepted: termsAccepted ?? this.termsAccepted,
+    passwordHidden: passwordHidden ?? this.passwordHidden,
+    isBusy: isBusy ?? this.isBusy,
+  );
+}
+
+class AuthViewModel extends Notifier<AuthFormState> {
+  @override
+  AuthFormState build() => const AuthFormState();
+
+  AuthRepository get _auth => ref.read(authRepositoryProvider.notifier);
 
   bool get isDemo => _auth.isDemo;
-  bool get isRegistering => _isRegistering;
-  bool get termsAccepted => _termsAccepted;
-  bool get passwordHidden => _passwordHidden;
 
-  void toggleMode() {
-    _isRegistering = !_isRegistering;
-    notifyListeners();
-  }
+  Future<Result<void>> signIn(String email, String password) =>
+      _whileBusy(() => _auth.signIn(email, password));
 
-  void showSignIn() {
-    _isRegistering = false;
-    notifyListeners();
-  }
+  Future<Result<bool>> signUp(SignUpDetails details) =>
+      _whileBusy(() => _auth.signUp(details));
 
-  void acceptTerms({required bool accepted}) {
-    _termsAccepted = accepted;
-    notifyListeners();
-  }
-
-  void togglePasswordVisibility() {
-    _passwordHidden = !_passwordHidden;
-    notifyListeners();
-  }
+  Future<Result<void>> resetPassword(String email) =>
+      _auth.resetPassword(email);
 
   Future<void> continueAsGuest() => _auth.continueAsGuest();
+
+  void toggleMode() =>
+      state = state.copyWith(isRegistering: !state.isRegistering);
+
+  void showSignIn() => state = state.copyWith(isRegistering: false);
+
+  void acceptTerms({required bool accepted}) =>
+      state = state.copyWith(termsAccepted: accepted);
+
+  void togglePasswordVisibility() =>
+      state = state.copyWith(passwordHidden: !state.passwordHidden);
+
+  Future<T> _whileBusy<T>(Future<T> Function() action) async {
+    state = state.copyWith(isBusy: true);
+    try {
+      return await action();
+    } finally {
+      // Signing in leaves this screen, which disposes the view model.
+      if (ref.mounted) state = state.copyWith(isBusy: false);
+    }
+  }
 }

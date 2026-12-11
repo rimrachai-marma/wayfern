@@ -1,22 +1,21 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/routing/routes.dart';
 import 'package:wayfern/ui/core/themes/app_colors.dart';
 import 'package:wayfern/ui/profile/view_models/profile_viewmodel.dart';
 
-class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({required this.viewModel, super.key});
-
-  final ProfileViewModel viewModel;
+class ProfileScreen extends ConsumerWidget {
+  const ProfileScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       appBar: AppBar(title: const Text('Profile')),
-      body: ListenableBuilder(
-        listenable: viewModel,
-        builder: (context, _) {
-          final name = viewModel.name;
+      body: Consumer(
+        builder: (context, ref, _) {
+          final state = ref.watch(profileViewModelProvider);
+          final name = state.name;
           return ListView(
             padding: const EdgeInsets.all(20),
             children: [
@@ -38,14 +37,14 @@ class ProfileScreen extends StatelessWidget {
                 ),
               ),
               Text(
-                viewModel.email,
+                state.email,
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: AppColors.muted),
               ),
               const SizedBox(height: 24),
               _MenuItem(
                 icon: Icons.favorite_border,
-                label: 'Wishlist (${viewModel.favoriteCount})',
+                label: 'Wishlist (${state.favoriteCount})',
                 onTap: () => context.push(Routes.wishlist),
               ),
               _MenuItem(
@@ -55,9 +54,9 @@ class ProfileScreen extends StatelessWidget {
               ),
               _MenuItem(
                 icon: Icons.logout,
-                label: viewModel.isGuest ? 'Sign in' : 'Log out',
+                label: state.isGuest ? 'Sign in' : 'Log out',
                 // The router moves to login once the session ends.
-                onTap: viewModel.signOut,
+                onTap: ref.read(profileViewModelProvider.notifier).signOut,
               ),
             ],
           );

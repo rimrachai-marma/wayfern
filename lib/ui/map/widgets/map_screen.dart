@@ -1,4 +1,5 @@
 import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,19 +11,17 @@ import 'package:wayfern/ui/core/ui/map_layers.dart';
 import 'package:wayfern/ui/map/view_models/map_viewmodel.dart';
 import 'package:wayfern/ui/map/widgets/map_pin.dart';
 
-class MapScreen extends StatefulWidget {
-  const MapScreen({required this.viewModel, super.key});
-
-  final MapViewModel viewModel;
+class MapScreen extends ConsumerStatefulWidget {
+  const MapScreen({super.key});
 
   @override
-  State<MapScreen> createState() => _MapScreenState();
+  ConsumerState<MapScreen> createState() => _MapScreenState();
 }
 
-class _MapScreenState extends State<MapScreen> {
+class _MapScreenState extends ConsumerState<MapScreen> {
   final _map = MapController();
 
-  MapViewModel get _viewModel => widget.viewModel;
+  MapViewModel get _viewModel => ref.read(mapViewModelProvider.notifier);
 
   @override
   void dispose() {
@@ -31,7 +30,7 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   void _centerOnSelected() {
-    final selected = _viewModel.selected;
+    final selected = ref.read(mapViewModelProvider).selected;
     if (selected != null) _map.move(LatLng(selected.lat, selected.lng), 8);
   }
 
@@ -59,10 +58,10 @@ class _MapScreenState extends State<MapScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      body: ListenableBuilder(
-        listenable: _viewModel,
-        builder: (context, _) {
-          final selected = _viewModel.selected;
+      body: Consumer(
+        builder: (context, ref, _) {
+          final state = ref.watch(mapViewModelProvider);
+          final selected = state.selected;
           return Stack(
             children: [
               FlutterMap(
@@ -75,7 +74,7 @@ class _MapScreenState extends State<MapScreen> {
                   osmTileLayer(),
                   MarkerLayer(
                     markers: [
-                      for (final d in _viewModel.visible)
+                      for (final d in state.visible)
                         if (d.id != selected?.id) _marker(d, active: false),
                       // Drawn last so the selected pin stays on top.
                       if (selected != null) _marker(selected, active: true),
@@ -99,7 +98,7 @@ class _MapScreenState extends State<MapScreen> {
                       ),
                     ),
                     CategoryChips(
-                      selected: _viewModel.category,
+                      selected: state.category,
                       onSelected: (value) => _filter(category: value),
                     ),
                     const Spacer(),

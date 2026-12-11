@@ -1,19 +1,21 @@
-import 'package:wayfern/data/repositories/destination/destination_repository.dart';
-import 'package:wayfern/data/repositories/favorite/favorite_repository.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wayfern/data/repositories/repository_providers.dart';
 import 'package:wayfern/domain/models/destination.dart';
-import 'package:wayfern/ui/core/view_models/view_model.dart';
 
-class WishlistViewModel extends ViewModel {
-  WishlistViewModel({
-    required FavoriteRepository favoriteRepository,
-    required DestinationRepository destinationRepository,
-  }) : _favorites = favoriteRepository,
-       _destinations = destinationRepository,
-       super([favoriteRepository]);
+final wishlistViewModelProvider =
+    NotifierProvider.autoDispose<WishlistViewModel, List<Destination>>(
+      WishlistViewModel.new,
+    );
 
-  final FavoriteRepository _favorites;
-  final DestinationRepository _destinations;
-
-  List<Destination> get saved =>
-      _favorites.ids.map(_destinations.findById).nonNulls.toList();
+/// The state is the saved destinations.
+class WishlistViewModel extends Notifier<List<Destination>> {
+  @override
+  List<Destination> build() {
+    final destinations = ref.watch(destinationRepositoryProvider);
+    return ref
+        .watch(favoriteRepositoryProvider)
+        .map(destinations.findById)
+        .nonNulls
+        .toList();
+  }
 }

@@ -1,23 +1,21 @@
 import 'package:wayfern/data/repositories/favorite/favorite_repository.dart';
-import 'package:wayfern/data/services/local_storage_service.dart';
+import 'package:wayfern/data/services/service_providers.dart';
 
 class FavoriteRepositoryLocal extends FavoriteRepository {
-  FavoriteRepositoryLocal({required LocalStorageService storage})
-    : _storage = storage,
-      _ids = {...?storage.getStringList(_key)};
-
   static const _key = 'favorites';
 
-  final LocalStorageService _storage;
-  final Set<String> _ids;
-
   @override
-  Set<String> get ids => Set.unmodifiable(_ids);
+  Set<String> build() => Set.unmodifiable({
+    ...?ref.watch(localStorageServiceProvider).getStringList(_key),
+  });
 
   @override
   Future<void> toggle(String id) async {
-    if (!_ids.remove(id)) _ids.add(id);
-    notifyListeners();
-    await _storage.setStringList(_key, _ids.toList());
+    final ids = {...state};
+    if (!ids.remove(id)) ids.add(id);
+    state = Set.unmodifiable(ids);
+    await ref
+        .read(localStorageServiceProvider)
+        .setStringList(_key, ids.toList());
   }
 }

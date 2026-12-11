@@ -1,0 +1,62 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wayfern/data/repositories/auth/auth_repository.dart';
+import 'package:wayfern/data/repositories/auth/auth_repository_local.dart';
+import 'package:wayfern/data/repositories/booking/booking_repository.dart';
+import 'package:wayfern/data/repositories/booking/booking_repository_local.dart';
+import 'package:wayfern/data/repositories/destination/destination_repository.dart';
+import 'package:wayfern/data/repositories/destination/destination_repository_local.dart';
+import 'package:wayfern/data/repositories/destination/destination_repository_supabase.dart';
+import 'package:wayfern/data/repositories/favorite/favorite_repository.dart';
+import 'package:wayfern/data/repositories/favorite/favorite_repository_local.dart';
+import 'package:wayfern/data/repositories/history/history_repository.dart';
+import 'package:wayfern/data/repositories/history/history_repository_local.dart';
+import 'package:wayfern/data/repositories/location/location_repository.dart';
+import 'package:wayfern/data/repositories/location/location_repository_device.dart';
+import 'package:wayfern/data/repositories/notification/notification_repository.dart';
+import 'package:wayfern/data/repositories/notification/notification_repository_local.dart';
+import 'package:wayfern/data/repositories/settings/settings_repository.dart';
+import 'package:wayfern/data/repositories/settings/settings_repository_local.dart';
+import 'package:wayfern/data/services/service_providers.dart';
+import 'package:wayfern/domain/models/app_notification.dart';
+import 'package:wayfern/domain/models/booking.dart';
+
+/// Replaced with the Supabase version by createOverrides.
+final authRepositoryProvider = NotifierProvider<AuthRepository, AuthState>(
+  AuthRepositoryLocal.new,
+);
+
+final destinationRepositoryProvider = Provider<DestinationRepository>((ref) {
+  final supabase = ref.watch(supabaseServiceProvider);
+  return supabase == null
+      ? DestinationRepositoryLocal()
+      : DestinationRepositorySupabase(supabase: supabase);
+});
+
+final settingsRepositoryProvider = Provider<SettingsRepository>(
+  (ref) =>
+      SettingsRepositoryLocal(storage: ref.watch(localStorageServiceProvider)),
+);
+
+final bookingRepositoryProvider =
+    NotifierProvider<BookingRepository, List<Booking>>(
+      BookingRepositoryLocal.new,
+    );
+
+final favoriteRepositoryProvider =
+    NotifierProvider<FavoriteRepository, Set<String>>(
+      FavoriteRepositoryLocal.new,
+    );
+
+final historyRepositoryProvider = NotifierProvider<HistoryRepository, History>(
+  HistoryRepositoryLocal.new,
+);
+
+final locationRepositoryProvider =
+    NotifierProvider<LocationRepository, LocationState>(
+      LocationRepositoryDevice.new,
+    );
+
+final notificationRepositoryProvider =
+    NotifierProvider<NotificationRepository, List<AppNotification>>(
+      NotificationRepositoryLocal.new,
+    );

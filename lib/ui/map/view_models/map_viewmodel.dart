@@ -1,42 +1,65 @@
-import 'package:wayfern/data/repositories/destination/destination_repository.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wayfern/data/repositories/repository_providers.dart';
 import 'package:wayfern/domain/models/destination.dart';
 import 'package:wayfern/domain/use_cases/search_destinations.dart';
-import 'package:wayfern/ui/core/view_models/view_model.dart';
 
-class MapViewModel extends ViewModel {
-  MapViewModel({required DestinationRepository destinationRepository})
-    : _destinations = destinationRepository;
+final mapViewModelProvider =
+    NotifierProvider.autoDispose<MapViewModel, MapViewState>(MapViewModel.new);
 
-  final DestinationRepository _destinations;
-  String _query = '';
-  String _category = allCategory;
-  String _selectedId = 'eiffel';
+class MapViewState {
+  const MapViewState({
+    required this.query,
+    required this.category,
+    required this.selectedId,
+    required this.visible,
+  });
 
-  String get category => _category;
-
-  List<Destination> get visible => searchDestinations(
-    _destinations.destinations,
-    query: _query,
-    category: _category,
-  );
+  final String query;
+  final String category;
+  final String selectedId;
+  final List<Destination> visible;
 
   /// The highlighted destination, or null when nothing matches the filters.
-  Destination? get selected {
-    final matches = visible;
-    return matches.where((d) => d.id == _selectedId).firstOrNull ??
-        matches.firstOrNull;
-  }
+  Destination? get selected =>
+      visible.where((d) => d.id == selectedId).firstOrNull ??
+      visible.firstOrNull;
+}
+
+class MapViewModel extends Notifier<MapViewState> {
+  @override
+  MapViewState build() => MapViewState(
+    query: '',
+    category: allCategory,
+    selectedId: 'eiffel',
+    visible: _search('', allCategory),
+  );
 
   void select(String id) {
-    _selectedId = id;
-    notifyListeners();
+    state = MapViewState(
+      query: state.query,
+      category: state.category,
+      selectedId: id,
+      visible: state.visible,
+    );
   }
 
   /// Applies new filters and highlights the first match.
   void filter({String? query, String? category}) {
-    _query = query ?? _query;
-    _category = category ?? _category;
-    _selectedId = visible.firstOrNull?.id ?? _selectedId;
-    notifyListeners();
+    final newQuery = query ?? state.query;
+    final newCategory = category ?? state.category;
+    final visible = _search(newQuery, newCategory);
+    state = MapViewState(
+      query: newQuery,
+      category: newCategory,
+      selectedId: visible.firstOrNull?.id ?? state.selectedId,
+      visible: visible,
+    );
   }
+
+  List<Destination> _search(String query, String category) =>
+      searchDestinations(
+        ref.read(destinationRepositoryProvider).destinations,
+        query: query,
+        category: category,
+      );
 }

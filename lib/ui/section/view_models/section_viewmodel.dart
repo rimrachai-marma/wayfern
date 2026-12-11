@@ -1,36 +1,39 @@
-import 'package:wayfern/data/repositories/destination/destination_repository.dart';
-import 'package:wayfern/data/repositories/location/location_repository.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wayfern/data/repositories/repository_providers.dart';
 import 'package:wayfern/domain/models/destination.dart';
 import 'package:wayfern/domain/use_cases/destination_sections.dart';
-import 'package:wayfern/ui/core/view_models/view_model.dart';
 
-class SectionViewModel extends ViewModel {
-  SectionViewModel({
-    required this.section,
-    required DestinationRepository destinationRepository,
-    required LocationRepository locationRepository,
-    String initialCategory = allCategory,
-  }) : _destinations = destinationRepository,
-       _location = locationRepository,
-       _category = initialCategory,
-       super([locationRepository]);
+/// Which section to show, and the category it opens with.
+typedef SectionArgs = ({DestinationSection section, String category});
 
-  final DestinationSection section;
-  final DestinationRepository _destinations;
-  final LocationRepository _location;
-  String _category;
+final sectionViewModelProvider = NotifierProvider.autoDispose
+    .family<SectionViewModel, SectionState, SectionArgs>(SectionViewModel.new);
 
-  String get category => _category;
+typedef SectionState = ({String category, List<Destination> places});
 
-  List<Destination> get places => destinationsIn(
-    section,
-    _destinations.destinations,
-    category: _category,
-    from: _location.location,
-  );
+class SectionViewModel extends Notifier<SectionState> {
+  SectionViewModel(this.args);
 
-  void selectCategory(String value) {
-    _category = value;
-    notifyListeners();
+  final SectionArgs args;
+
+  @override
+  SectionState build() {
+    ref.listen(
+      locationRepositoryProvider,
+      (_, _) => selectCategory(state.category),
+    );
+    return _stateFor(args.category);
   }
+
+  void selectCategory(String category) => state = _stateFor(category);
+
+  SectionState _stateFor(String category) => (
+    category: category,
+    places: destinationsIn(
+      args.section,
+      ref.read(destinationRepositoryProvider).destinations,
+      category: category,
+      from: ref.read(locationRepositoryProvider).location,
+    ),
+  );
 }

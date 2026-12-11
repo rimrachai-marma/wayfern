@@ -67,7 +67,7 @@ lib/
     <feature>/
       view_models/     State and logic for the screen
       widgets/         The screen and its parts
-  utils/               Command, Result, validators
+  utils/               Result, validators
 test/                  Mirrors lib/
 testing/fakes/         Test doubles
 ```
@@ -77,7 +77,7 @@ Rules to keep when adding a feature:
 - Widgets only display state and forward taps to their view model.
 - View models talk to repositories, never to services directly.
 - Repositories are the single source of truth for their data.
-- Add the route in `routing/router.dart` and any new repository in `config/dependencies.dart`.
+- Add the route in `routing/router.dart` and any new repository provider in `data/repositories/repository_providers.dart`.
 ## Photo credits
 
 Sample photos load from Wikimedia Commons and Unsplash. Check each photo's

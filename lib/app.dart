@@ -1,36 +1,19 @@
-import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:provider/provider.dart';
 import 'package:wayfern/routing/router.dart';
 import 'package:wayfern/ui/core/themes/app_theme.dart';
 import 'package:wayfern/ui/core/ui/app_scroll_behavior.dart';
 
-class WayfernApp extends StatefulWidget {
+class WayfernApp extends ConsumerWidget {
   const WayfernApp({super.key});
 
   @override
-  State<WayfernApp> createState() => _WayfernAppState();
-}
-
-class _WayfernAppState extends State<WayfernApp> {
-  late final GoRouter _router = createRouter(
-    authRepository: context.read(),
-    settingsRepository: context.read(),
-  );
-
-  @override
-  void dispose() {
-    _router.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp.router(
       title: 'Wayfern',
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
-      routerConfig: _router,
+      routerConfig: ref.watch(routerProvider),
       scrollBehavior: const AppScrollBehavior(),
       // Keep a phone-sized column on wide screens such as desktop browsers.
       builder: (context, child) => ColoredBox(
