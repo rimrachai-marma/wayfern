@@ -1,0 +1,59 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:wayfern/ui/bookings/view_models/bookings_viewmodel.dart';
+import 'package:wayfern/ui/bookings/widgets/booking_card.dart';
+import 'package:wayfern/ui/core/ui/empty_state.dart';
+
+class BookingsScreen extends StatelessWidget {
+  const BookingsScreen({required this.viewModel, super.key});
+
+  final BookingsViewModel viewModel;
+
+  Future<void> _cancel(BuildContext context, String id) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Cancel this booking?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialog).pop(false),
+            child: const Text('Keep it'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialog).pop(true),
+            child: const Text('Cancel booking'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed ?? false) await viewModel.cancel(id);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('My Bookings')),
+      body: ListenableBuilder(
+        listenable: viewModel,
+        builder: (context, _) {
+          final items = viewModel.items;
+          if (items.isEmpty) {
+            return const EmptyState(
+              icon: Icons.luggage_outlined,
+              title: 'No bookings yet',
+              message: 'Pick a destination and tap Book Now.',
+            );
+          }
+          return ListView.separated(
+            padding: const EdgeInsets.all(20),
+            itemCount: items.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 14),
+            itemBuilder: (_, i) => BookingCard(
+              items[i],
+              onCancel: () => _cancel(context, items[i].booking.id),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}

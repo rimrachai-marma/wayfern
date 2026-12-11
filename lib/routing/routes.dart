@@ -1,0 +1,33 @@
+import 'package:wayfern/domain/use_cases/destination_sections.dart';
+
+/// Every path in the app.
+abstract final class Routes {
+  static const splash = '/';
+  static const onboarding = '/onboarding';
+  static const login = '/login';
+  static const home = '/home';
+  static const explore = '/explore';
+  static const map = '/map';
+  static const bookings = '/bookings';
+  static const profile = '/profile';
+  static const searchPath = '/search';
+  static const wishlist = '/wishlist';
+  static const notifications = '/notifications';
+  static const sectionPath = '/section/:name';
+  static const destinationPath = '/destination/:id';
+  static const bookingPath = 'book';
+
+  static String search({String? query, String? category}) => Uri(
+    path: searchPath,
+    queryParameters: {'q': ?query, 'category': ?category},
+  ).toString();
+
+  static String section(DestinationSection section, {String? category}) => Uri(
+    path: '/section/${section.name}',
+    queryParameters: category == null ? null : {'category': category},
+  ).toString();
+
+  static String destination(String id) => '/destination/$id';
+
+  static String book(String id) => '${destination(id)}/$bookingPath';
+}

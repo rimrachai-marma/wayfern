@@ -1,0 +1,51 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:wayfern/domain/models/destination.dart';
+import 'package:wayfern/ui/core/themes/app_colors.dart';
+
+class CategoryChips extends StatelessWidget {
+  const CategoryChips({
+    required this.selected,
+    required this.onSelected,
+    super.key,
+  });
+
+  final String selected;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 48,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        itemCount: destinationCategories.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 12),
+        itemBuilder: (_, i) {
+          final category = destinationCategories[i];
+          final active = category == selected;
+          return Material(
+            color: active ? AppColors.primary : AppColors.surface,
+            borderRadius: BorderRadius.circular(16),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => onSelected(category),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Center(
+                  child: Text(
+                    category,
+                    style: TextStyle(
+                      color: active ? Colors.white : AppColors.primary,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}

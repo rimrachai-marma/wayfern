@@ -1,0 +1,130 @@
+import 'package:flutter_map/flutter_map.dart';
+import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:wayfern/domain/models/destination.dart';
+import 'package:wayfern/routing/routes.dart';
+import 'package:wayfern/ui/core/ui/category_chips.dart';
+import 'package:wayfern/ui/core/ui/destination_tile.dart';
+import 'package:wayfern/ui/core/ui/map_layers.dart';
+import 'package:wayfern/ui/map/view_models/map_viewmodel.dart';
+import 'package:wayfern/ui/map/widgets/map_pin.dart';
+
+class MapScreen extends StatefulWidget {
+  const MapScreen({required this.viewModel, super.key});
+
+  final MapViewModel viewModel;
+
+  @override
+  State<MapScreen> createState() => _MapScreenState();
+}
+
+class _MapScreenState extends State<MapScreen> {
+  final _map = MapController();
+
+  MapViewModel get _viewModel => widget.viewModel;
+
+  @override
+  void dispose() {
+    _map.dispose();
+    super.dispose();
+  }
+
+  void _centerOnSelected() {
+    final selected = _viewModel.selected;
+    if (selected != null) _map.move(LatLng(selected.lat, selected.lng), 8);
+  }
+
+  void _select(String id) {
+    _viewModel.select(id);
+    _centerOnSelected();
+  }
+
+  void _filter({String? query, String? category}) {
+    _viewModel.filter(query: query, category: category);
+    _centerOnSelected();
+  }
+
+  Marker _marker(Destination destination, {required bool active}) => Marker(
+    point: LatLng(destination.lat, destination.lng),
+    width: 130,
+    height: 40,
+    child: GestureDetector(
+      onTap: () => _select(destination.id),
+      child: MapPin(destination.name, active: active),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      resizeToAvoidBottomInset: false,
+      body: ListenableBuilder(
+        listenable: _viewModel,
+        builder: (context, _) {
+          final selected = _viewModel.selected;
+          return Stack(
+            children: [
+              FlutterMap(
+                mapController: _map,
+                options: const MapOptions(
+                  initialCenter: LatLng(48.2, 1.8),
+                  initialZoom: 6,
+                ),
+                children: [
+                  osmTileLayer(),
+                  MarkerLayer(
+                    markers: [
+                      for (final d in _viewModel.visible)
+                        if (d.id != selected?.id) _marker(d, active: false),
+                      // Drawn last so the selected pin stays on top.
+                      if (selected != null) _marker(selected, active: true),
+                    ],
+                  ),
+                  const MapCredit(alignment: Alignment.centerRight),
+                ],
+              ),
+              SafeArea(
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+                      child: TextField(
+                        textInputAction: TextInputAction.search,
+                        onSubmitted: (value) => _filter(query: value),
+                        decoration: const InputDecoration(
+                          hintText: 'Search the map',
+                          prefixIcon: Icon(Icons.search),
+                        ),
+                      ),
+                    ),
+                    CategoryChips(
+                      selected: _viewModel.category,
+                      onSelected: (value) => _filter(category: value),
+                    ),
+                    const Spacer(),
+                    if (selected != null)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                        child: Column(
+                          children: [
+                            DestinationTile(selected),
+                            const SizedBox(height: 12),
+                            FilledButton(
+                              onPressed: () =>
+                                  context.push(Routes.destination(selected.id)),
+                              child: const Text('See Details'),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
