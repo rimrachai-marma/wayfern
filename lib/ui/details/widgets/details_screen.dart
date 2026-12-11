@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/domain/models/destination.dart';
+import 'package:wayfern/domain/models/listing.dart';
 import 'package:wayfern/routing/routes.dart';
 import 'package:wayfern/ui/core/themes/app_colors.dart';
 import 'package:wayfern/ui/core/themes/theme_context.dart';
@@ -12,6 +13,7 @@ import 'package:wayfern/ui/core/ui/favorite_button.dart';
 import 'package:wayfern/ui/core/ui/photo.dart';
 import 'package:wayfern/ui/core/ui/snackbar.dart';
 import 'package:wayfern/ui/details/view_models/details_viewmodel.dart';
+import 'package:wayfern/ui/details/widgets/listings_section.dart';
 import 'package:wayfern/ui/details/widgets/location_map.dart';
 import 'package:wayfern/ui/details/widgets/reviews_section.dart';
 import 'package:wayfern/ui/details/widgets/travel_info.dart';
@@ -87,6 +89,10 @@ class DetailsScreen extends ConsumerWidget {
                     color: context.colors.onSurfaceVariant,
                   ),
                 ),
+                const _Heading('Places to stay'),
+                ListingsSection(destination.id, ListingKind.hotel),
+                const _Heading('Things to do'),
+                ListingsSection(destination.id, ListingKind.activity),
                 const _Heading('Weather'),
                 WeatherSection(destination),
                 const _Heading('Travel information'),

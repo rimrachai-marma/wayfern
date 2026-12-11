@@ -42,20 +42,27 @@ class BookingCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      destination?.name ?? 'Destination',
+                      booking.listingName ?? destination?.name ?? 'Destination',
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
+                    if (booking.listingName != null && destination != null)
+                      Text(destination.name, style: detail),
                     const SizedBox(height: 4),
                     Text(
-                      '${dates.formatShortDate(booking.checkIn)} – '
-                      '${dates.formatShortDate(booking.checkOut)}',
+                      booking.isActivity
+                          ? dates.formatShortDate(booking.checkIn)
+                          : '${dates.formatShortDate(booking.checkIn)} – '
+                                '${dates.formatShortDate(booking.checkOut)}',
                       style: detail,
                     ),
                     Text(
-                      'Guests: ${booking.guests} · Rooms: ${booking.rooms}',
+                      booking.isActivity
+                          ? 'People: ${booking.guests}'
+                          : 'Guests: ${booking.guests} · '
+                                'Rooms: ${booking.rooms}',
                       style: detail,
                     ),
                   ],

@@ -8,6 +8,8 @@ class Booking {
     required this.rooms,
     required this.total,
     this.cancelled = false,
+    this.listingName,
+    this.isActivity = false,
   });
 
   factory Booking.fromJson(Map<String, dynamic> json) => Booking(
@@ -19,6 +21,9 @@ class Booking {
     rooms: json['rooms'] as int,
     total: (json['total'] as num).toDouble(),
     cancelled: json['cancelled'] as bool,
+    // Bookings saved by earlier versions have neither of these.
+    listingName: json['listingName'] as String?,
+    isActivity: json['isActivity'] as bool? ?? false,
   );
 
   final String id;
@@ -30,6 +35,12 @@ class Booking {
   final double total;
   final bool cancelled;
 
+  /// The hotel or activity booked. Null for a stay booked on the destination.
+  final String? listingName;
+
+  /// An activity happens on [checkIn], for [guests] people, and has no rooms.
+  final bool isActivity;
+
   Booking copyWith({bool? cancelled}) => Booking(
     id: id,
     destinationId: destinationId,
@@ -39,6 +50,8 @@ class Booking {
     rooms: rooms,
     total: total,
     cancelled: cancelled ?? this.cancelled,
+    listingName: listingName,
+    isActivity: isActivity,
   );
 
   Map<String, dynamic> toJson() => {
@@ -50,5 +63,7 @@ class Booking {
     'rooms': rooms,
     'total': total,
     'cancelled': cancelled,
+    'listingName': listingName,
+    'isActivity': isActivity,
   };
 }

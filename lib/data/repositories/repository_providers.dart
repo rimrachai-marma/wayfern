@@ -10,6 +10,8 @@ import 'package:wayfern/data/repositories/favorite/favorite_repository.dart';
 import 'package:wayfern/data/repositories/favorite/favorite_repository_local.dart';
 import 'package:wayfern/data/repositories/history/history_repository.dart';
 import 'package:wayfern/data/repositories/history/history_repository_local.dart';
+import 'package:wayfern/data/repositories/listing/listing_repository.dart';
+import 'package:wayfern/data/repositories/listing/listing_repository_local.dart';
 import 'package:wayfern/data/repositories/location/location_repository.dart';
 import 'package:wayfern/data/repositories/location/location_repository_device.dart';
 import 'package:wayfern/data/repositories/notification/notification_repository.dart';
@@ -54,6 +56,10 @@ final reviewRepositoryProvider = NotifierProvider<ReviewRepository, Reviews>(
 
 final tripRepositoryProvider = NotifierProvider<TripRepository, List<Trip>>(
   TripRepositoryLocal.new,
+);
+
+final listingRepositoryProvider = Provider<ListingRepository>(
+  (_) => ListingRepositoryLocal(),
 );
 
 final bookingRepositoryProvider =
