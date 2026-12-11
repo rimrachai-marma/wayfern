@@ -39,6 +39,7 @@ class SharedPreferencesStorageService implements LocalStorageService {
     'themeMode',
     'reviews',
     'trips',
+    'accountTrips',
   };
 
   final SharedPreferencesWithCache _preferences;

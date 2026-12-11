@@ -53,4 +53,15 @@ class SupabaseService {
 
   Future<void> cancelBooking(String id) =>
       _client.from('bookings').update({'cancelled': true}).eq('id', id);
+
+  /// The logged-in user's trips, newest first.
+  Future<List<Map<String, dynamic>>> fetchTrips() =>
+      _client.from('trips').select().order('created_at', ascending: false);
+
+  /// "Upsert" adds the row, or updates it if it is already there.
+  Future<void> upsertTrip(Map<String, dynamic> row) =>
+      _client.from('trips').upsert(row, onConflict: 'user_id,id');
+
+  Future<void> deleteTrip(String id) =>
+      _client.from('trips').delete().eq('id', id);
 }
