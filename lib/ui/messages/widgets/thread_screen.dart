@@ -1,11 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/domain/models/direct_message.dart';
+import 'package:wayfern/domain/models/post.dart';
 import 'package:wayfern/ui/community/view_models/community_viewmodel.dart';
 import 'package:wayfern/ui/core/ui/empty_state.dart';
 import 'package:wayfern/ui/core/ui/message_bubble.dart';
 import 'package:wayfern/ui/core/ui/snackbar.dart';
 import 'package:wayfern/ui/messages/view_models/messages_viewmodel.dart';
+import 'package:wayfern/ui/messages/widgets/message_photo.dart';
 
 /// A private conversation with one person.
 class ThreadScreen extends ConsumerStatefulWidget {
@@ -23,8 +27,27 @@ class ThreadScreen extends ConsumerStatefulWidget {
 }
 
 class _ThreadScreenState extends ConsumerState<ThreadScreen> {
+  /// The storage bucket refuses anything bigger.
+  static const _maxPhotoBytes = 5 * 1024 * 1024;
+
   final _text = TextEditingController();
+  PickedPhoto? _photo;
   bool _sending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Whatever is already here counts as read once the conversation is open,
+    // and so does anything that arrives while it stays open.
+    ref.listenManual(
+      messagesViewModelProvider,
+      (_, _) => unawaited(_markRead()),
+      fireImmediately: true,
+    );
+  }
+
+  Future<void> _markRead() =>
+      ref.read(messagesViewModelProvider.notifier).markRead(widget.partnerId);
 
   @override
   void dispose() {
@@ -32,9 +55,26 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
     super.dispose();
   }
 
+  Future<void> _pickPhoto() async {
+    try {
+      final photo = await ref
+          .read(messagesViewModelProvider.notifier)
+          .pickPhoto();
+      if (photo == null || !mounted) return;
+      if (photo.bytes.length > _maxPhotoBytes) {
+        showMessage(context, 'That photo is over 5 MB. Choose another.');
+        return;
+      }
+      setState(() => _photo = photo);
+    } on Exception {
+      if (mounted) showMessage(context, 'Could not open that photo.');
+    }
+  }
+
   Future<void> _send() async {
     final text = _text.text;
-    if (text.trim().isEmpty || _sending) return;
+    final photo = _photo;
+    if ((text.trim().isEmpty && photo == null) || _sending) return;
     setState(() => _sending = true);
     final sent = await ref
         .read(messagesViewModelProvider.notifier)
@@ -42,12 +82,14 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
           partnerId: widget.partnerId,
           partnerName: widget.partnerName,
           text: text,
+          photo: photo,
         );
     if (!mounted) return;
     setState(() => _sending = false);
-    // The text stays in the box if it did not go through.
+    // The text and photo stay if they did not go through.
     if (sent) {
       _text.clear();
+      setState(() => _photo = null);
     } else {
       showMessage(context, 'Could not send. Check your internet.');
     }
@@ -78,10 +120,40 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
                       _ => const Center(child: CircularProgressIndicator()),
                     },
                   ),
+                  if (_photo != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 8, 0),
+                      child: Row(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: Image.memory(
+                              _photo!.bytes,
+                              height: 72,
+                              width: 72,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          TextButton.icon(
+                            onPressed: _sending
+                                ? null
+                                : () => setState(() => _photo = null),
+                            icon: const Icon(Icons.close),
+                            label: const Text('Remove'),
+                          ),
+                        ],
+                      ),
+                    ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 8, 12),
+                    padding: const EdgeInsets.fromLTRB(4, 4, 8, 12),
                     child: Row(
                       children: [
+                        IconButton(
+                          tooltip: 'Add a photo',
+                          icon: const Icon(Icons.add_photo_alternate_outlined),
+                          onPressed: _sending ? null : _pickPhoto,
+                        ),
                         Expanded(
                           child: TextField(
                             controller: _text,
@@ -130,6 +202,7 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
         text: messages[i].text,
         date: messages[i].date,
         isMine: messages[i].isMine,
+        attachment: messages[i].hasPhoto ? MessagePhoto(messages[i]) : null,
       ),
     );
   }

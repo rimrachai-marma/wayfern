@@ -43,6 +43,7 @@ class SharedPreferencesStorageService implements LocalStorageService {
     'reviews',
     'trips',
     'accountTrips',
+    'messageReads',
   };
 
   final SharedPreferencesWithCache _preferences;

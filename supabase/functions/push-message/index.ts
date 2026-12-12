@@ -1,8 +1,10 @@
-// Supabase Edge Function: alerts a person's phone about a new private message.
+// Supabase Edge Function: alerts a person's phone about something new for them:
+// a private message sent to them, or a comment on their community post.
 //
-// The app calls it right after sending a message. It checks that the caller
-// really sent that message, finds the recipient's phones, and asks Firebase
-// (FCM) to show a notification on each of them.
+// The app calls it right after sending a message or comment, with either
+// { message_id } or { comment_id }. It checks that the caller really wrote it,
+// finds the right person's phones, and asks Firebase (FCM) to show a
+// notification on each of them.
 //
 // Deploy it in the dashboard: Edge Functions > Deploy a new function > name it
 // `push-message` > paste this file. Then add the secret it needs under
@@ -26,7 +28,7 @@ function reply(body: unknown, status = 200): Response {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   try {
-    const { message_id } = await req.json();
+    const { message_id, comment_id } = await req.json();
     const url = Deno.env.get('SUPABASE_URL')!;
 
     // 1. Who is asking? Act as the caller, so the database applies its rules.
@@ -36,15 +38,61 @@ Deno.serve(async (req) => {
     const { data: userData, error: userError } = await asCaller.auth.getUser();
     if (userError || !userData.user) return reply({ error: 'Not signed in' }, 401);
 
-    // 2. Read the message as the caller. Only the sender or recipient can see
-    //    it, and only the sender may ask for an alert about it.
-    const { data: message } = await asCaller
-      .from('direct_messages')
-      .select('id, sender_id, recipient_id, sender_name, body')
-      .eq('id', message_id)
-      .maybeSingle();
-    if (!message || message.sender_id !== userData.user.id) {
-      return reply({ error: 'Not your message' }, 403);
+    // 2. Work out who to alert and what to say. Only the person who wrote the
+    //    message or comment may ask for an alert about it.
+    let alert: {
+      recipientId: string;
+      title: string;
+      body: string;
+      data: Record<string, string>;
+    };
+    if (message_id) {
+      // A private message: alert the person it was sent to.
+      const { data: message } = await asCaller
+        .from('direct_messages')
+        .select('id, sender_id, recipient_id, sender_name, body')
+        .eq('id', message_id)
+        .maybeSingle();
+      if (!message || message.sender_id !== userData.user.id) {
+        return reply({ error: 'Not your message' }, 403);
+      }
+      alert = {
+        recipientId: message.recipient_id,
+        title: message.sender_name,
+        // A photo sent without text has an empty body.
+        body: String(message.body) || 'Sent you a photo',
+        data: {
+          type: 'message',
+          partner_id: message.sender_id,
+          partner_name: message.sender_name,
+        },
+      };
+    } else if (comment_id) {
+      // A comment on a post: alert the post's author.
+      const { data: comment } = await asCaller
+        .from('post_comments')
+        .select('id, user_id, post_id, author, body')
+        .eq('id', comment_id)
+        .maybeSingle();
+      if (!comment || comment.user_id !== userData.user.id) {
+        return reply({ error: 'Not your comment' }, 403);
+      }
+      const { data: post } = await asCaller
+        .from('posts')
+        .select('user_id')
+        .eq('id', comment.post_id)
+        .maybeSingle();
+      if (!post) return reply({ error: 'Post not found' }, 404);
+      // Commenting on your own post needs no alert.
+      if (post.user_id === userData.user.id) return reply({ sent: 0 });
+      alert = {
+        recipientId: post.user_id,
+        title: `${comment.author} commented on your post`,
+        body: String(comment.body),
+        data: { type: 'comment', post_id: comment.post_id },
+      };
+    } else {
+      return reply({ error: 'Nothing to alert about' }, 400);
     }
 
     // 3. Find the recipient's phones. Only this function can read that table.
@@ -52,7 +100,7 @@ Deno.serve(async (req) => {
     const { data: devices } = await admin
       .from('device_tokens')
       .select('token')
-      .eq('user_id', message.recipient_id);
+      .eq('user_id', alert.recipientId);
     console.log(`recipient has ${devices?.length ?? 0} phone(s) saved`);
     if (!devices || devices.length === 0) return reply({ sent: 0 });
 
@@ -73,14 +121,11 @@ Deno.serve(async (req) => {
             message: {
               token,
               notification: {
-                title: message.sender_name,
-                body: String(message.body).slice(0, 120),
+                title: alert.title,
+                body: alert.body.slice(0, 120),
               },
               // Read by the app when the notification is tapped.
-              data: {
-                partner_id: message.sender_id,
-                partner_name: message.sender_name,
-              },
+              data: alert.data,
               android: { priority: 'HIGH' },
             },
           }),

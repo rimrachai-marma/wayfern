@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:wayfern/data/repositories/community/community_repository.dart';
 import 'package:wayfern/data/services/supabase_service.dart';
@@ -89,11 +91,15 @@ class CommunityRepositorySupabase implements CommunityRepository {
     String postId, {
     required String author,
     required String text,
-  }) => _supabase.insertComment({
-    'post_id': postId,
-    'author': author,
-    'body': text,
-  });
+  }) async {
+    final id = await _supabase.insertComment({
+      'post_id': postId,
+      'author': author,
+      'body': text,
+    });
+    // Not awaited: the comment is already saved, so the alert can follow.
+    unawaited(_supabase.sendCommentPush(id));
+  }
 
   @override
   Future<void> deleteComment(Comment comment) =>

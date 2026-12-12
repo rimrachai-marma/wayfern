@@ -281,6 +281,24 @@ class FakeSupabaseService extends Fake implements SupabaseService {
   @override
   Future<void> sendPush(String messageId) async => pushRequests.add(messageId);
 
+  /// Comments saved: {id, post_id, author, body}.
+  final comments = <Map<String, dynamic>>[];
+
+  /// Comments the app asked the server to send an alert about.
+  final commentPushRequests = <String>[];
+
+  @override
+  Future<String> insertComment(Map<String, dynamic> row) async {
+    _checkOnline();
+    final id = 'comment-${comments.length}';
+    comments.add({...row, 'id': id});
+    return id;
+  }
+
+  @override
+  Future<void> sendCommentPush(String commentId) async =>
+      commentPushRequests.add(commentId);
+
   @override
   Future<void> registerDevice(String token) async => deviceTokens.add(token);
 
@@ -304,9 +322,32 @@ class FakeSupabaseService extends Fake implements SupabaseService {
     out.onCancel = subscription.cancel;
   });
 
+  /// Private message photos in storage, by path.
+  final messagePhotos = <String>[];
+
+  /// Makes the next private message fail to save, to test clean-up.
+  bool rejectDirectMessages = false;
+
+  @override
+  Future<String> uploadMessagePhoto(PickedPhoto photo) async {
+    _checkOnline();
+    final path = '${_user!.id}/message-${messagePhotos.length}.jpeg';
+    messagePhotos.add(path);
+    return path;
+  }
+
+  @override
+  Future<String> messagePhotoUrl(String path) async =>
+      'https://example.com/private/$path?token=abc';
+
+  @override
+  Future<void> deleteMessagePhoto(String path) async =>
+      messagePhotos.remove(path);
+
   @override
   Future<String> insertDirectMessage(Map<String, dynamic> row) async {
     _checkOnline();
+    if (rejectDirectMessages) throw Exception('Refused');
     directMessages.insert(0, {
       ...row,
       'id': 'direct-${directMessages.length}',

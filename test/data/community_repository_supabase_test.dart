@@ -45,6 +45,15 @@ void main() {
     expect(await repository.posts(), hasLength(1));
   });
 
+  test('a new comment asks the server to alert the post author', () async {
+    await post();
+
+    await repository.addComment('post-0', author: 'Alex', text: 'Nice!');
+
+    expect(supabase.comments.single['body'], 'Nice!');
+    expect(supabase.commentPushRequests, [supabase.comments.single['id']]);
+  });
+
   test('guests see every post', () async {
     await post();
     await supabase.signOut();

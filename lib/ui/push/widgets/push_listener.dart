@@ -56,7 +56,14 @@ class _PushListenerState extends ConsumerState<PushListener> {
       final onSplash =
           router.routeInformationProvider.value.uri.path == Routes.splash;
       if (signedIn && !onSplash) {
-        unawaited(router.push(Routes.thread(tap.partnerId, tap.partnerName)));
+        final path = switch (tap) {
+          OpenThread(:final partnerId, :final partnerName) => Routes.thread(
+            partnerId,
+            partnerName,
+          ),
+          OpenCommunity() => Routes.community,
+        };
+        unawaited(router.push(path));
         return;
       }
       await Future<void>.delayed(const Duration(milliseconds: 500));

@@ -2,8 +2,23 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 
-/// What a tapped notification asks for: open the conversation with this person.
-typedef PushTap = ({String partnerId, String partnerName});
+/// What a tapped notification asks the app to open.
+sealed class PushTap {
+  const PushTap();
+}
+
+/// Open the private conversation with this person.
+class OpenThread extends PushTap {
+  const OpenThread({required this.partnerId, required this.partnerName});
+
+  final String partnerId;
+  final String partnerName;
+}
+
+/// Open the community feed, where the new comment is.
+class OpenCommunity extends PushTap {
+  const OpenCommunity();
+}
 
 /// Talks to Firebase Cloud Messaging, which delivers notifications to phones.
 ///
@@ -109,10 +124,19 @@ class PushService {
     return message == null ? null : _tapOf(message);
   }
 
-  PushTap? _tapOf(RemoteMessage message) {
-    final id = message.data['partner_id'];
+  PushTap? _tapOf(RemoteMessage message) => tapFromData(message.data);
+
+  /// Works out what a notification's hidden data asks for. Null when it asks
+  /// for nothing the app knows.
+  @visibleForTesting
+  static PushTap? tapFromData(Map<String, dynamic> data) {
+    if (data['type'] == 'comment') return const OpenCommunity();
+    final id = data['partner_id'];
     if (id is! String) return null;
-    final name = message.data['partner_name'];
-    return (partnerId: id, partnerName: name is String ? name : 'Traveler');
+    final name = data['partner_name'];
+    return OpenThread(
+      partnerId: id,
+      partnerName: name is String ? name : 'Traveler',
+    );
   }
 }

@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:wayfern/data/repositories/messages/direct_message_repository.dart';
 import 'package:wayfern/data/services/supabase_service.dart';
 import 'package:wayfern/domain/models/direct_message.dart';
+import 'package:wayfern/domain/models/post.dart';
 
 class DirectMessageRepositorySupabase implements DirectMessageRepository {
   DirectMessageRepositorySupabase({required this._supabase});
@@ -28,6 +30,7 @@ class DirectMessageRepositorySupabase implements DirectMessageRepository {
               text: row['body'] as String,
               date: DateTime.parse(row['created_at'] as String).toLocal(),
               isMine: mine,
+              imagePath: row['image_path'] as String?,
             );
           }(),
       ],
@@ -40,14 +43,40 @@ class DirectMessageRepositorySupabase implements DirectMessageRepository {
     required String partnerName,
     required String author,
     required String text,
+    PickedPhoto? photo,
   }) async {
-    final id = await _supabase.insertDirectMessage({
-      'recipient_id': partnerId,
-      'sender_name': author,
-      'recipient_name': partnerName,
-      'body': text,
-    });
+    // The photo goes to storage first; the message only keeps its path.
+    final path = photo == null
+        ? null
+        : await _supabase.uploadMessagePhoto(photo);
+    final String id;
+    try {
+      id = await _supabase.insertDirectMessage({
+        'recipient_id': partnerId,
+        'sender_name': author,
+        'recipient_name': partnerName,
+        'body': text,
+        'image_path': path,
+      });
+    } on Exception {
+      // No message points at the photo, so do not leave it behind.
+      if (path != null) await _removePhoto(path);
+      rethrow;
+    }
     // Not awaited: the message is already sent, so the alert can follow.
     unawaited(_supabase.sendPush(id));
+  }
+
+  @override
+  Future<String> photoUrl(String imagePath) =>
+      _supabase.messagePhotoUrl(imagePath);
+
+  Future<void> _removePhoto(String path) async {
+    try {
+      await _supabase.deleteMessagePhoto(path);
+    } on Exception catch (error) {
+      // A leftover file is harmless, so this does not count as a failure.
+      debugPrint('Could not delete photo: $error');
+    }
   }
 }

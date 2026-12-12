@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 /// One private message, seen from the current user's side.
 class DirectMessage {
   const DirectMessage({
@@ -7,6 +9,8 @@ class DirectMessage {
     required this.text,
     required this.date,
     this.isMine = false,
+    this.imagePath,
+    this.imageBytes,
   });
 
   final String id;
@@ -14,9 +18,48 @@ class DirectMessage {
   /// The other person in the conversation, whoever sent this message.
   final String partnerId;
   final String partnerName;
+
+  /// Can be empty when the message is only a photo.
   final String text;
   final DateTime date;
   final bool isMine;
+
+  /// Where the photo is in storage, if the message has one.
+  final String? imagePath;
+
+  /// The photo itself, kept only in demo mode where nothing is uploaded.
+  final Uint8List? imageBytes;
+
+  bool get hasPhoto => imagePath != null || imageBytes != null;
+
+  /// A short line for the inbox.
+  String get preview => text.isNotEmpty ? text : 'Photo';
+}
+
+/// When the user last read each conversation. Messages from before
+/// [baseline], the moment unread tracking began, count as read.
+class ReadMarks {
+  const ReadMarks({required this.baseline, this.byPartner = const {}});
+
+  final DateTime baseline;
+
+  /// For each person, the time of the newest of their messages that was read.
+  final Map<String, DateTime> byPartner;
+
+  /// Only messages from the other person can be unread.
+  bool isUnread(DirectMessage message) =>
+      !message.isMine &&
+      message.date.isAfter(byPartner[message.partnerId] ?? baseline);
+
+  /// These marks, with the conversation read up to [upTo]. Never goes back.
+  ReadMarks reading(String partnerId, DateTime upTo) {
+    final current = byPartner[partnerId];
+    if (current != null && !upTo.isAfter(current)) return this;
+    return ReadMarks(
+      baseline: baseline,
+      byPartner: {...byPartner, partnerId: upTo},
+    );
+  }
 }
 
 /// One line of the inbox: a person and the latest message with them.

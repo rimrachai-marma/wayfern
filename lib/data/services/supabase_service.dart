@@ -148,6 +148,32 @@ class SupabaseService {
   Future<void> deletePhoto(String path) =>
       _client.storage.from(_photoBucket).remove([path]);
 
+  /// Private message photos live in their own private bucket.
+  static const _messagePhotoBucket = 'message-photos';
+
+  /// Uploads to the user's own folder and returns the file's path.
+  Future<String> uploadMessagePhoto(PickedPhoto photo) async {
+    final extension = photo.contentType.split('/').last;
+    final path =
+        '${currentUser!.id}/${DateTime.now().microsecondsSinceEpoch}.$extension';
+    await _client.storage
+        .from(_messagePhotoBucket)
+        .uploadBinary(
+          path,
+          photo.bytes,
+          fileOptions: FileOptions(contentType: photo.contentType),
+        );
+    return path;
+  }
+
+  /// A link that works for an hour. The bucket is private, so the server only
+  /// makes one for the person who sent the photo or received it.
+  Future<String> messagePhotoUrl(String path) =>
+      _client.storage.from(_messagePhotoBucket).createSignedUrl(path, 3600);
+
+  Future<void> deleteMessagePhoto(String path) =>
+      _client.storage.from(_messagePhotoBucket).remove([path]);
+
   Future<void> addLike(String postId) => _client
       .from('post_likes')
       .upsert(
@@ -169,8 +195,15 @@ class SupabaseService {
       .eq('post_id', postId)
       .order('created_at', ascending: true);
 
-  Future<void> insertComment(Map<String, dynamic> row) =>
-      _client.from('post_comments').insert(row);
+  /// Saves the comment and returns its id.
+  Future<String> insertComment(Map<String, dynamic> row) async {
+    final saved = await _client
+        .from('post_comments')
+        .insert(row)
+        .select('id')
+        .single();
+    return saved['id'] as String;
+  }
 
   Future<void> deleteComment(String id) =>
       _client.from('post_comments').delete().eq('id', id);
@@ -220,12 +253,17 @@ class SupabaseService {
   /// Asks the alert function to alert the recipient's phone. A
   /// failure is only logged: the message is already saved and will be in their
   /// inbox either way.
-  Future<void> sendPush(String messageId) async {
+  Future<void> sendPush(String messageId) =>
+      _askForAlert({'message_id': messageId});
+
+  /// Asks the same function to alert the author of the post that was just
+  /// commented on. Like [sendPush], a failure is only logged.
+  Future<void> sendCommentPush(String commentId) =>
+      _askForAlert({'comment_id': commentId});
+
+  Future<void> _askForAlert(Map<String, dynamic> body) async {
     try {
-      await _client.functions.invoke(
-        _pushFunction,
-        body: {'message_id': messageId},
-      );
+      await _client.functions.invoke(_pushFunction, body: body);
     } on Object catch (error) {
       debugPrint('Could not send the alert: $error');
     }

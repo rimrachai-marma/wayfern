@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:wayfern/data/repositories/messages/direct_message_repository.dart';
 import 'package:wayfern/domain/models/direct_message.dart';
+import 'package:wayfern/domain/models/post.dart';
 
 /// Demo mode: one made-up greeting, and messages last until the app closes.
 class DirectMessageRepositoryLocal implements DirectMessageRepository {
@@ -31,6 +32,7 @@ class DirectMessageRepositoryLocal implements DirectMessageRepository {
     required String partnerName,
     required String author,
     required String text,
+    PickedPhoto? photo,
   }) async {
     _messages.insert(
       0,
@@ -41,8 +43,14 @@ class DirectMessageRepositoryLocal implements DirectMessageRepository {
         text: text,
         date: DateTime.now(),
         isMine: true,
+        imageBytes: photo?.bytes,
       ),
     );
     _changes.add(null);
   }
+
+  /// Demo photos are shown from memory and never need an address.
+  @override
+  Future<String> photoUrl(String imagePath) =>
+      Future.error(UnsupportedError('Demo photos have no address'));
 }

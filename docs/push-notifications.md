@@ -1,18 +1,20 @@
 # Setting up push notifications
 
-When someone sends you a private message and Wayfern is closed or in the
-background, your phone shows a notification. Tapping it opens that conversation.
-This works on **Android**. (iPhones need a paid Apple Developer account, so they
+When someone sends you a private message, or comments on your community post,
+and Wayfern is closed or in the background, your phone shows a notification.
+Tapping a message alert opens that conversation; tapping a comment alert opens
+the community feed. This works on **Android**. (iPhones need a paid Apple Developer account, so they
 are not covered.)
 
 How it fits together:
 
 1. The app asks Firebase for an address for your phone and saves it in the
    `device_tokens` table (`PushRegistration`).
-2. After you send a message, the app calls the `push-message` function in
-   Supabase (`SupabaseService.sendPush`).
-3. The function checks that you really sent the message, looks up the other
-   person's phones, and asks Firebase to show a notification on each one.
+2. After you send a message or a comment, the app calls the `push-message`
+   function in Supabase (`SupabaseService.sendPush` and `sendCommentPush`).
+3. The function checks that you really wrote it, works out who to alert (the
+   message's recipient, or the post's author, never yourself), looks up their
+   phones, and asks Firebase to show a notification on each one.
 
 You need to set up four things, once. Keys go only into the Supabase and
 Firebase dashboards, never into Git.

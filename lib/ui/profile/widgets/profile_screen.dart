@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/routing/routes.dart';
 import 'package:wayfern/ui/core/themes/theme_context.dart';
+import 'package:wayfern/ui/messages/view_models/messages_viewmodel.dart';
 import 'package:wayfern/ui/profile/view_models/profile_viewmodel.dart';
 
 class ProfileScreen extends ConsumerWidget {
@@ -63,6 +64,7 @@ class ProfileScreen extends ConsumerWidget {
               _MenuItem(
                 icon: Icons.mail_outline,
                 label: 'Messages',
+                badge: ref.watch(unreadMessageCountProvider),
                 onTap: () => context.push(Routes.messages),
               ),
               _MenuItem(
@@ -94,11 +96,15 @@ class _MenuItem extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
+    this.badge = 0,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+
+  /// A count shown before the arrow. Nothing is shown for zero.
+  final int badge;
 
   @override
   Widget build(BuildContext context) {
@@ -109,7 +115,18 @@ class _MenuItem extends StatelessWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         leading: Icon(icon, color: context.colors.primary),
         title: Text(label),
-        trailing: const Icon(Icons.chevron_right),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (badge > 0)
+              Badge(
+                label: Text(badge > 9 ? '9+' : '$badge'),
+                backgroundColor: context.colors.primary,
+                textColor: context.colors.onPrimary,
+              ),
+            const Icon(Icons.chevron_right),
+          ],
+        ),
         onTap: onTap,
       ),
     );

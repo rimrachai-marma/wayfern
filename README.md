@@ -23,10 +23,12 @@ built with Flutter to learn and practise its ecosystem.
 - Optional fingerprint lock (Settings > Privacy), checked with `local_auth`
 - "Continue with Google" through Supabase (setup steps in
   [`docs/google-login.md`](docs/google-login.md))
-- Push notifications for private messages on Android (setup steps in
+- Push notifications for private messages and comments on your posts, on
+  Android (setup steps in
   [`docs/push-notifications.md`](docs/push-notifications.md))
 - Report button on community posts, and private one-to-one messages that
-  arrive live (start one from a post's menu, read them in Profile > Messages)
+  arrive live, with photos that only the two people can open (start one from
+  a post's menu, read them in Profile > Messages)
 - Community feed with photos, likes and comments
 - Live chat room for each destination
 - Trip planner: create and edit trips, and arrange destinations day by day (saved on the device)
@@ -70,7 +72,9 @@ valid email can log in.
    and [`supabase/chat.sql`](supabase/chat.sql) for the live chat rooms. Run [`supabase/reports.sql`](supabase/reports.sql) to
    let people report community posts; read the reports in the dashboard under
    Table Editor > `post_reports`. Run [`supabase/messages.sql`](supabase/messages.sql)
-   for private one-to-one messages.
+   for private one-to-one messages, then
+   [`supabase/message_photos.sql`](supabase/message_photos.sql) to let them
+   carry photos (kept in a private storage bucket).
    Also run [`supabase/bookings.sql`](supabase/bookings.sql),
    [`supabase/trips.sql`](supabase/trips.sql),
    [`supabase/reviews.sql`](supabase/reviews.sql) and

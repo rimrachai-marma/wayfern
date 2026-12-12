@@ -23,6 +23,8 @@ import 'package:wayfern/data/repositories/location/location_repository_device.da
 import 'package:wayfern/data/repositories/messages/direct_message_repository.dart';
 import 'package:wayfern/data/repositories/messages/direct_message_repository_local.dart';
 import 'package:wayfern/data/repositories/messages/direct_message_repository_supabase.dart';
+import 'package:wayfern/data/repositories/messages/message_read_repository.dart';
+import 'package:wayfern/data/repositories/messages/message_read_repository_local.dart';
 import 'package:wayfern/data/repositories/notification/notification_repository.dart';
 import 'package:wayfern/data/repositories/notification/notification_repository_local.dart';
 import 'package:wayfern/data/repositories/review/review_repository.dart';
@@ -36,6 +38,7 @@ import 'package:wayfern/data/repositories/weather/weather_repository_remote.dart
 import 'package:wayfern/data/services/service_providers.dart';
 import 'package:wayfern/domain/models/app_notification.dart';
 import 'package:wayfern/domain/models/booking.dart';
+import 'package:wayfern/domain/models/direct_message.dart';
 import 'package:wayfern/domain/models/trip.dart';
 
 /// Replaced with the Supabase version by createOverrides.
@@ -75,6 +78,11 @@ final directMessageRepositoryProvider = Provider<DirectMessageRepository>((
       ? DirectMessageRepositoryLocal()
       : DirectMessageRepositorySupabase(supabase: supabase);
 });
+
+final messageReadRepositoryProvider =
+    NotifierProvider<MessageReadRepository, ReadMarks>(
+      MessageReadRepositoryLocal.new,
+    );
 
 final chatRepositoryProvider = Provider<ChatRepository>((ref) {
   final supabase = ref.watch(supabaseServiceProvider);

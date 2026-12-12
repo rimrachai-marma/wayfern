@@ -10,6 +10,7 @@ class MessageBubble extends StatelessWidget {
     required this.isMine,
     this.author,
     this.onDelete,
+    this.attachment,
     super.key,
   });
 
@@ -17,7 +18,8 @@ class MessageBubble extends StatelessWidget {
     : text = message.text,
       date = message.date,
       isMine = message.isMine,
-      author = message.author;
+      author = message.author,
+      attachment = null;
 
   final String text;
   final DateTime date;
@@ -28,6 +30,9 @@ class MessageBubble extends StatelessWidget {
 
   /// Null when the message cannot be deleted.
   final VoidCallback? onDelete;
+
+  /// Something shown above the text, such as a photo.
+  final Widget? attachment;
 
   @override
   Widget build(BuildContext context) {
@@ -65,7 +70,11 @@ class MessageBubble extends StatelessWidget {
                           color: context.colors.primary,
                         ),
                       ),
-                    Text(text, style: TextStyle(color: color)),
+                    ?attachment,
+                    if (text.isNotEmpty) ...[
+                      if (attachment != null) const SizedBox(height: 6),
+                      Text(text, style: TextStyle(color: color)),
+                    ],
                     const SizedBox(height: 2),
                     Text(
                       time,

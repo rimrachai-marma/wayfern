@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:wayfern/data/repositories/repository_providers.dart';
 import 'package:wayfern/domain/models/direct_message.dart';
 import 'package:wayfern/routing/routes.dart';
 import 'package:wayfern/ui/community/view_models/community_viewmodel.dart';
@@ -59,14 +60,16 @@ class MessagesScreen extends ConsumerWidget {
   }
 }
 
-class _ConversationTile extends StatelessWidget {
+class _ConversationTile extends ConsumerWidget {
   const _ConversationTile(this.conversation);
 
   final Conversation conversation;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final last = conversation.last;
+    final unread = ref.watch(messageReadRepositoryProvider).isUnread(last);
+    final emphasis = unread ? FontWeight.w700 : null;
     return ListTile(
       leading: CircleAvatar(
         backgroundColor: context.colors.primary,
@@ -75,15 +78,39 @@ class _ConversationTile extends StatelessWidget {
           style: TextStyle(color: context.colors.onPrimary),
         ),
       ),
-      title: Text(conversation.partnerName),
+      title: Text(
+        conversation.partnerName,
+        style: TextStyle(fontWeight: emphasis),
+      ),
       subtitle: Text(
-        last.isMine ? 'You: ${last.text}' : last.text,
+        last.isMine ? 'You: ${last.preview}' : last.preview,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
+        style: TextStyle(fontWeight: emphasis),
       ),
-      trailing: Text(
-        MaterialLocalizations.of(context).formatShortDate(last.date),
-        style: TextStyle(color: context.colors.onSurfaceVariant, fontSize: 12),
+      trailing: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Text(
+            MaterialLocalizations.of(context).formatShortDate(last.date),
+            style: TextStyle(
+              color: context.colors.onSurfaceVariant,
+              fontSize: 12,
+            ),
+          ),
+          if (unread)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Semantics(
+                label: 'Unread',
+                child: CircleAvatar(
+                  radius: 5,
+                  backgroundColor: context.colors.primary,
+                ),
+              ),
+            ),
+        ],
       ),
       onTap: () => context.push(
         Routes.thread(conversation.partnerId, conversation.partnerName),
