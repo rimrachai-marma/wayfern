@@ -108,6 +108,19 @@ class SupabaseService {
       .order('created_at', ascending: false)
       .limit(50);
 
+  /// The posts this user has reported, so the feed can hide them.
+  Future<Set<String>> fetchReportedPostIds() async {
+    final rows = await _client
+        .from('post_reports')
+        .select('post_id')
+        .eq('user_id', currentUser!.id);
+    return {for (final row in rows) row['post_id'] as String};
+  }
+
+  Future<void> reportPost(String postId, String reason) => _client
+      .from('post_reports')
+      .insert({'post_id': postId, 'reason': reason});
+
   Future<void> insertPost(Map<String, dynamic> row) =>
       _client.from('posts').insert(row);
 
@@ -181,6 +194,17 @@ class SupabaseService {
       .from('messages')
       .update({'deleted': true, 'body': 'deleted'})
       .eq('id', id);
+
+  /// Every private message the user sent or received, newest first, sent again
+  /// whenever one arrives. The server only returns the user's own messages.
+  Stream<List<Map<String, dynamic>>> watchDirectMessages() => _client
+      .from('direct_messages')
+      .stream(primaryKey: ['id'])
+      .order('created_at', ascending: false)
+      .limit(200);
+
+  Future<void> insertDirectMessage(Map<String, dynamic> row) =>
+      _client.from('direct_messages').insert(row);
 
   /// Everyone's reviews, newest first.
   Future<List<Map<String, dynamic>>> fetchReviews() =>

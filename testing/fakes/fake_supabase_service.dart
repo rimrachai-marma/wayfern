@@ -188,6 +188,24 @@ class FakeSupabaseService extends Fake implements SupabaseService {
     });
   }
 
+  /// Who reported which post: {post_id, user_id, reason}.
+  final reports = <Map<String, dynamic>>[];
+
+  @override
+  Future<Set<String>> fetchReportedPostIds() async {
+    _checkOnline();
+    return {
+      for (final report in reports)
+        if (report['user_id'] == _user!.id) report['post_id'] as String,
+    };
+  }
+
+  @override
+  Future<void> reportPost(String postId, String reason) async {
+    _checkOnline();
+    reports.add({'post_id': postId, 'user_id': _user!.id, 'reason': reason});
+  }
+
   @override
   Future<void> deletePost(String id) async {
     _checkOnline();
@@ -249,6 +267,37 @@ class FakeSupabaseService extends Fake implements SupabaseService {
     _checkOnline();
     messages.firstWhere((row) => row['id'] == id)['deleted'] = true;
     _messageChanges.add(null);
+  }
+
+  /// Private messages: {id, sender_id, recipient_id, names, body, created_at}.
+  final directMessages = <Map<String, dynamic>>[];
+  final _directChanges = StreamController<void>.broadcast();
+
+  @override
+  Stream<List<Map<String, dynamic>>> watchDirectMessages() => Stream.multi((
+    out,
+  ) {
+    // Like the real server, only the signed-in user's own messages.
+    void emit() => out.add([
+      for (final row in directMessages)
+        if (row['sender_id'] == _user?.id || row['recipient_id'] == _user?.id)
+          {...row},
+    ]);
+    emit();
+    final subscription = _directChanges.stream.listen((_) => emit());
+    out.onCancel = subscription.cancel;
+  });
+
+  @override
+  Future<void> insertDirectMessage(Map<String, dynamic> row) async {
+    _checkOnline();
+    directMessages.insert(0, {
+      ...row,
+      'id': 'direct-${directMessages.length}',
+      'sender_id': _user!.id,
+      'created_at': '2026-12-11T10:00:00Z',
+    });
+    _directChanges.add(null);
   }
 
   void _checkOnline() {

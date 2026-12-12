@@ -15,6 +15,8 @@ import 'package:wayfern/ui/details/widgets/details_screen.dart';
 import 'package:wayfern/ui/explore/widgets/explore_screen.dart';
 import 'package:wayfern/ui/home/widgets/home_screen.dart';
 import 'package:wayfern/ui/map/widgets/map_screen.dart';
+import 'package:wayfern/ui/messages/widgets/messages_screen.dart';
+import 'package:wayfern/ui/messages/widgets/thread_screen.dart';
 import 'package:wayfern/ui/notifications/widgets/notifications_screen.dart';
 import 'package:wayfern/ui/onboarding/widgets/onboarding_screen.dart';
 import 'package:wayfern/ui/profile/widgets/profile_screen.dart';
@@ -108,6 +110,19 @@ GoRouter _createRouter(Ref ref, Listenable refresh) {
       GoRoute(
         path: Routes.community,
         builder: (_, _) => const CommunityScreen(),
+      ),
+      GoRoute(
+        path: Routes.messages,
+        builder: (_, _) => const MessagesScreen(),
+        routes: [
+          GoRoute(
+            path: Routes.partnerPath,
+            builder: (_, state) => ThreadScreen(
+              partnerId: state.pathParameters['partnerId']!,
+              partnerName: state.uri.queryParameters['name'] ?? 'Traveler',
+            ),
+          ),
+        ],
       ),
       GoRoute(
         path: Routes.tripPath,

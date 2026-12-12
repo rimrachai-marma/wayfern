@@ -13,6 +13,10 @@ abstract class CommunityRepository {
 
   Future<void> deletePost(Post post);
 
+  /// Tells the moderators about a post, and hides it from this user from now
+  /// on. [reason] is "spam", "inappropriate" or "other".
+  Future<void> reportPost(Post post, {required String reason});
+
   Future<void> setLike(String postId, {required bool liked});
 
   /// Oldest first.

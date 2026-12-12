@@ -20,6 +20,9 @@ import 'package:wayfern/data/repositories/listing/listing_repository.dart';
 import 'package:wayfern/data/repositories/listing/listing_repository_local.dart';
 import 'package:wayfern/data/repositories/location/location_repository.dart';
 import 'package:wayfern/data/repositories/location/location_repository_device.dart';
+import 'package:wayfern/data/repositories/messages/direct_message_repository.dart';
+import 'package:wayfern/data/repositories/messages/direct_message_repository_local.dart';
+import 'package:wayfern/data/repositories/messages/direct_message_repository_supabase.dart';
 import 'package:wayfern/data/repositories/notification/notification_repository.dart';
 import 'package:wayfern/data/repositories/notification/notification_repository_local.dart';
 import 'package:wayfern/data/repositories/review/review_repository.dart';
@@ -62,6 +65,15 @@ final communityRepositoryProvider = Provider<CommunityRepository>((ref) {
   return supabase == null
       ? CommunityRepositoryLocal()
       : CommunityRepositorySupabase(supabase: supabase);
+});
+
+final directMessageRepositoryProvider = Provider<DirectMessageRepository>((
+  ref,
+) {
+  final supabase = ref.watch(supabaseServiceProvider);
+  return supabase == null
+      ? DirectMessageRepositoryLocal()
+      : DirectMessageRepositorySupabase(supabase: supabase);
 });
 
 final chatRepositoryProvider = Provider<ChatRepository>((ref) {

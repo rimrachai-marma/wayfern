@@ -32,6 +32,26 @@ void main() {
     expect(saved.isMine, isTrue);
   });
 
+  test('a reported post is hidden for the reporter only', () async {
+    await post();
+    final saved = (await repository.posts()).single;
+
+    await repository.reportPost(saved, reason: 'spam');
+
+    expect(supabase.reports.single['reason'], 'spam');
+    expect(await repository.posts(), isEmpty);
+
+    await supabase.signIn('alex@example.com', 'secret123');
+    expect(await repository.posts(), hasLength(1));
+  });
+
+  test('guests see every post', () async {
+    await post();
+    await supabase.signOut();
+
+    expect(await repository.posts(), hasLength(1));
+  });
+
   test('removes the photo if the post cannot be saved', () async {
     supabase.rejectPosts = true;
 

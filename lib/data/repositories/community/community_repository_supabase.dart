@@ -12,8 +12,28 @@ class CommunityRepositorySupabase implements CommunityRepository {
   Future<List<Post>> posts() async {
     final rows = await _supabase.fetchPosts();
     final myId = _supabase.currentUser?.id;
-    return [for (final row in rows) _post(row, myId)];
+    final reported = await _reportedPostIds();
+    return [
+      for (final row in rows)
+        if (!reported.contains(row['id'])) _post(row, myId),
+    ];
   }
+
+  /// Posts this user reported. Empty for guests, and also if reports.sql has
+  /// not been run yet, so the feed still loads.
+  Future<Set<String>> _reportedPostIds() async {
+    if (_supabase.currentUser == null) return {};
+    try {
+      return await _supabase.fetchReportedPostIds();
+    } on Exception catch (error) {
+      debugPrint('Could not read reports: $error');
+      return {};
+    }
+  }
+
+  @override
+  Future<void> reportPost(Post post, {required String reason}) =>
+      _supabase.reportPost(post.id, reason);
 
   @override
   Future<void> createPost({
@@ -103,6 +123,7 @@ class CommunityRepositorySupabase implements CommunityRepository {
       liked: likes.any((like) => (like as Map)['user_id'] == myId),
       comments: counts.isEmpty ? 0 : (counts.first as Map)['count'] as int,
       isMine: row['user_id'] == myId,
+      userId: row['user_id'] as String?,
     );
   }
 }

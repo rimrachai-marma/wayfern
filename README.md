@@ -23,6 +23,8 @@ built with Flutter to learn and practise its ecosystem.
 - Optional fingerprint lock (Settings > Privacy), checked with `local_auth`
 - "Continue with Google" through Supabase (setup steps in
   [`docs/google-login.md`](docs/google-login.md))
+- Report button on community posts, and private one-to-one messages that
+  arrive live (start one from a post's menu, read them in Profile > Messages)
 - Community feed with photos, likes and comments
 - Live chat room for each destination
 - Trip planner: create and edit trips, and arrange destinations day by day (saved on the device)
@@ -63,7 +65,10 @@ valid email can log in.
 ```
 
 4. Run [`supabase/community.sql`](supabase/community.sql) for the community feed
-   and [`supabase/chat.sql`](supabase/chat.sql) for the live chat rooms.
+   and [`supabase/chat.sql`](supabase/chat.sql) for the live chat rooms. Run [`supabase/reports.sql`](supabase/reports.sql) to
+   let people report community posts; read the reports in the dashboard under
+   Table Editor > `post_reports`. Run [`supabase/messages.sql`](supabase/messages.sql)
+   for private one-to-one messages.
    Also run [`supabase/bookings.sql`](supabase/bookings.sql),
    [`supabase/trips.sql`](supabase/trips.sql),
    [`supabase/reviews.sql`](supabase/reviews.sql) and
@@ -147,7 +152,7 @@ flutter test
 
 ## Not built yet
 
-Apple and phone login; private messages; real payments;
+Apple and phone login; real payments;
 push notifications.
 
 ## Before releasing

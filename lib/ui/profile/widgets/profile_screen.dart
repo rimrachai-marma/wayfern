@@ -61,6 +61,11 @@ class ProfileScreen extends ConsumerWidget {
                 onTap: () => context.push(Routes.trips),
               ),
               _MenuItem(
+                icon: Icons.mail_outline,
+                label: 'Messages',
+                onTap: () => context.push(Routes.messages),
+              ),
+              _MenuItem(
                 icon: Icons.forum_outlined,
                 label: 'Community',
                 onTap: () => context.push(Routes.community),

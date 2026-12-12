@@ -46,6 +46,12 @@ class CommunityViewModel extends AsyncNotifier<List<Post>> {
     return _change(() => repository.deletePost(post));
   }
 
+  /// Reports the post. It then disappears from this user's feed.
+  Future<bool> report(Post post, String reason) {
+    final repository = ref.read(communityRepositoryProvider);
+    return _change(() => repository.reportPost(post, reason: reason));
+  }
+
   /// The heart changes at once, and changes back if saving fails.
   Future<bool> toggleLike(Post post) async {
     final liked = !post.liked;

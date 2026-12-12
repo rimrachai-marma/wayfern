@@ -1,8 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/domain/models/post.dart';
+import 'package:wayfern/routing/routes.dart';
 import 'package:wayfern/ui/community/view_models/community_viewmodel.dart';
 import 'package:wayfern/ui/community/widgets/comments_sheet.dart';
 import 'package:wayfern/ui/core/themes/app_colors.dart';
@@ -47,6 +49,38 @@ class PostCard extends ConsumerWidget {
     if (!deleted && context.mounted) {
       showMessage(context, 'Could not delete. Check your internet.');
     }
+  }
+
+  static const _reasons = {
+    'spam': 'Spam',
+    'inappropriate': 'Inappropriate or offensive',
+    'other': 'Something else',
+  };
+
+  Future<void> _report(BuildContext context, WidgetRef ref) async {
+    final viewModel = ref.read(communityViewModelProvider.notifier);
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('Why are you reporting this?'),
+        children: [
+          for (final MapEntry(:key, :value) in _reasons.entries)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, key),
+              child: Text(value),
+            ),
+        ],
+      ),
+    );
+    if (reason == null) return;
+    final reported = await viewModel.report(post, reason);
+    if (!context.mounted) return;
+    showMessage(
+      context,
+      reported
+          ? 'Thanks for letting us know. This post is now hidden for you.'
+          : 'Could not send the report. Check your internet.',
+    );
   }
 
   @override
@@ -98,6 +132,22 @@ class PostCard extends ConsumerWidget {
                   tooltip: 'Delete post',
                   icon: const Icon(Icons.delete_outline, size: 20),
                   onPressed: () => _delete(context, ref),
+                )
+              else if (canPost)
+                PopupMenuButton<String>(
+                  tooltip: 'More',
+                  icon: const Icon(Icons.more_vert, size: 20),
+                  onSelected: (choice) => choice == 'message'
+                      ? context.push(Routes.thread(post.userId!, post.author))
+                      : _report(context, ref),
+                  itemBuilder: (_) => [
+                    if (post.userId != null)
+                      PopupMenuItem(
+                        value: 'message',
+                        child: Text('Message ${post.author}'),
+                      ),
+                    const PopupMenuItem(value: 'report', child: Text('Report')),
+                  ],
                 ),
             ],
           ),

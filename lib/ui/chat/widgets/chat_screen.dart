@@ -4,8 +4,8 @@ import 'package:wayfern/domain/models/destination.dart';
 import 'package:wayfern/domain/models/message.dart';
 import 'package:wayfern/ui/chat/view_models/chat_viewmodel.dart';
 import 'package:wayfern/ui/community/view_models/community_viewmodel.dart';
-import 'package:wayfern/ui/core/themes/theme_context.dart';
 import 'package:wayfern/ui/core/ui/empty_state.dart';
+import 'package:wayfern/ui/core/ui/message_bubble.dart';
 import 'package:wayfern/ui/core/ui/snackbar.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
@@ -98,7 +98,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         reverse: true,
                         padding: const EdgeInsets.all(16),
                         itemCount: list.length,
-                        itemBuilder: (_, i) => _Bubble(
+                        itemBuilder: (_, i) => MessageBubble.of(
                           list[i],
                           onDelete: list[i].isMine
                               ? () => _delete(list[i])
@@ -151,71 +151,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 ],
               ),
             ),
-    );
-  }
-}
-
-class _Bubble extends StatelessWidget {
-  const _Bubble(this.message, {required this.onDelete});
-
-  final Message message;
-
-  /// Null for other people's messages.
-  final VoidCallback? onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    final mine = message.isMine;
-    final color = mine ? context.colors.onPrimary : context.colors.onSurface;
-    final time = MaterialLocalizations.of(context)
-        .formatTimeOfDay(TimeOfDay.fromDateTime(message.date));
-    return Align(
-      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-      child: Padding(
-        padding: const EdgeInsets.only(top: 8),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 300),
-          child: Material(
-            color: mine
-                ? context.colors.primary
-                : context.colors.surfaceContainer,
-            borderRadius: BorderRadius.circular(16),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onLongPress: onDelete,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 9,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (!mine)
-                      Text(
-                        message.author,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 12,
-                          color: context.colors.primary,
-                        ),
-                      ),
-                    Text(message.text, style: TextStyle(color: color)),
-                    const SizedBox(height: 2),
-                    Text(
-                      time,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: color.withValues(alpha: 0.7),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

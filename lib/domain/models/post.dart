@@ -14,12 +14,16 @@ class Post {
     this.comments = 0,
     this.liked = false,
     this.isMine = false,
+    this.userId,
   });
 
   final String id;
   final String author;
   final String text;
   final DateTime date;
+
+  /// Who wrote it, so others can message them. Null if unknown.
+  final String? userId;
 
   /// The photo's web address.
   final String? imageUrl;
@@ -49,6 +53,7 @@ class Post {
     comments: comments ?? this.comments,
     liked: liked ?? this.liked,
     isMine: isMine,
+    userId: userId,
   );
 }
 

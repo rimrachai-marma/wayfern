@@ -7,6 +7,30 @@ import 'package:wayfern/ui/community/widgets/community_screen.dart';
 import '../../../testing/fakes/fake_local_storage_service.dart';
 
 void main() {
+  testWidgets('report a post to hide it', (tester) async {
+    tester.view.physicalSize = const Size(500, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: createOverrides(storage: FakeLocalStorageService()),
+        child: const MaterialApp(home: CommunityScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Daniel'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('More').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Report'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Spam'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Daniel'), findsNothing);
+    expect(find.textContaining('now hidden for you'), findsOneWidget);
+  });
+
   testWidgets('post, like, comment and delete', (tester) async {
     // Tall enough that nothing needs scrolling.
     tester.view.physicalSize = const Size(500, 2400);

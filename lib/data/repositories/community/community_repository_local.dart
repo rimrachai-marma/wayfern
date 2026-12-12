@@ -13,6 +13,7 @@ class CommunityRepositoryLocal implements CommunityRepository {
       Post(
         id: 'sample$i',
         author: author,
+        userId: 'user-${author.toLowerCase()}',
         text: text,
         date: DateTime(2026, 12, 10 - i),
         imageUrl: sampleDestinations.firstWhere((d) => d.id == id).imageUrl,
@@ -54,6 +55,10 @@ class CommunityRepositoryLocal implements CommunityRepository {
     _posts.removeWhere((p) => p.id == post.id);
     _comments.removeWhere((c) => c.postId == post.id);
   }
+
+  @override
+  Future<void> reportPost(Post post, {required String reason}) async =>
+      _posts.removeWhere((p) => p.id == post.id);
 
   @override
   Future<void> setLike(String postId, {required bool liked}) async {
