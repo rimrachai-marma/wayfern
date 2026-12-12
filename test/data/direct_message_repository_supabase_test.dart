@@ -63,6 +63,17 @@ void main() {
     expect(await repository.messages().first, isEmpty);
   });
 
+  test('sending a message asks for an alert on the other phone', () async {
+    await repository.send(
+      partnerId: 'id-of-alex@example.com',
+      partnerName: 'Alex',
+      author: 'Sam',
+      text: 'Hello Alex',
+    );
+
+    expect(supabase.pushRequests, [supabase.directMessages.single['id']]);
+  });
+
   test('conversations group messages by person, newest first', () {
     final messages = [
       DirectMessage(

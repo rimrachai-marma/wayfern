@@ -73,7 +73,11 @@ class AuthRepositorySupabase extends AuthRepository {
 
   @override
   Future<void> signOut() async {
-    if (_supabase.currentUser != null) await _supabase.signOut();
+    if (_supabase.currentUser != null) {
+      // Stop alerts for this account on this phone before leaving it.
+      await ref.read(pushRegistrationProvider).unregister();
+      await _supabase.signOut();
+    }
     await _leaveGuestMode();
   }
 

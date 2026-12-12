@@ -271,6 +271,22 @@ class FakeSupabaseService extends Fake implements SupabaseService {
 
   /// Private messages: {id, sender_id, recipient_id, names, body, created_at}.
   final directMessages = <Map<String, dynamic>>[];
+
+  /// Messages the app asked the server to send an alert about.
+  final pushRequests = <String>[];
+
+  /// Phone addresses saved for alerts.
+  final deviceTokens = <String>{};
+
+  @override
+  Future<void> sendPush(String messageId) async => pushRequests.add(messageId);
+
+  @override
+  Future<void> registerDevice(String token) async => deviceTokens.add(token);
+
+  @override
+  Future<void> unregisterDevice(String token) async =>
+      deviceTokens.remove(token);
   final _directChanges = StreamController<void>.broadcast();
 
   @override
@@ -289,7 +305,7 @@ class FakeSupabaseService extends Fake implements SupabaseService {
   });
 
   @override
-  Future<void> insertDirectMessage(Map<String, dynamic> row) async {
+  Future<String> insertDirectMessage(Map<String, dynamic> row) async {
     _checkOnline();
     directMessages.insert(0, {
       ...row,
@@ -298,6 +314,7 @@ class FakeSupabaseService extends Fake implements SupabaseService {
       'created_at': '2026-12-11T10:00:00Z',
     });
     _directChanges.add(null);
+    return directMessages.first['id'] as String;
   }
 
   void _checkOnline() {

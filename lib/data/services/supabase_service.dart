@@ -203,8 +203,42 @@ class SupabaseService {
       .order('created_at', ascending: false)
       .limit(200);
 
-  Future<void> insertDirectMessage(Map<String, dynamic> row) =>
-      _client.from('direct_messages').insert(row);
+  /// Saves the message and returns its id.
+  Future<String> insertDirectMessage(Map<String, dynamic> row) async {
+    final saved = await _client
+        .from('direct_messages')
+        .insert(row)
+        .select('id')
+        .single();
+    return saved['id'] as String;
+  }
+
+  /// What the alert function is called in this Supabase project. The dashboard
+  /// picked this name when it was deployed (see docs/push-notifications.md).
+  static const _pushFunction = 'hyper-action';
+
+  /// Asks the alert function to alert the recipient's phone. A
+  /// failure is only logged: the message is already saved and will be in their
+  /// inbox either way.
+  Future<void> sendPush(String messageId) async {
+    try {
+      await _client.functions.invoke(
+        _pushFunction,
+        body: {'message_id': messageId},
+      );
+    } on Object catch (error) {
+      debugPrint('Could not send the alert: $error');
+    }
+  }
+
+  /// Saves this phone's address, so it gets alerts for the signed-in user.
+  Future<void> registerDevice(String token) => _client.rpc(
+    'register_device',
+    params: {'device_token': token, 'device_platform': 'android'},
+  );
+
+  Future<void> unregisterDevice(String token) =>
+      _client.from('device_tokens').delete().eq('token', token);
 
   /// Everyone's reviews, newest first.
   Future<List<Map<String, dynamic>>> fetchReviews() =>

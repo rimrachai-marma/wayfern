@@ -23,6 +23,8 @@ built with Flutter to learn and practise its ecosystem.
 - Optional fingerprint lock (Settings > Privacy), checked with `local_auth`
 - "Continue with Google" through Supabase (setup steps in
   [`docs/google-login.md`](docs/google-login.md))
+- Push notifications for private messages on Android (setup steps in
+  [`docs/push-notifications.md`](docs/push-notifications.md))
 - Report button on community posts, and private one-to-one messages that
   arrive live (start one from a post's menu, read them in Profile > Messages)
 - Community feed with photos, likes and comments
@@ -152,8 +154,7 @@ flutter test
 
 ## Not built yet
 
-Apple and phone login; real payments;
-push notifications.
+Apple and phone login; real payments.
 
 ## Before releasing
 

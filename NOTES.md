@@ -48,8 +48,7 @@ Favorites and bookings are still saved only on the device.
 
 ## Not built yet
 
-Apple and phone login; real payments;
-push notifications.
+Apple and phone login; real payments.
 
 ## Architecture
 

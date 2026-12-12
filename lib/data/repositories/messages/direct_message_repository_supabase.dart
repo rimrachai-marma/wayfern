@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:wayfern/data/repositories/messages/direct_message_repository.dart';
 import 'package:wayfern/data/services/supabase_service.dart';
 import 'package:wayfern/domain/models/direct_message.dart';
@@ -38,10 +40,14 @@ class DirectMessageRepositorySupabase implements DirectMessageRepository {
     required String partnerName,
     required String author,
     required String text,
-  }) => _supabase.insertDirectMessage({
-    'recipient_id': partnerId,
-    'sender_name': author,
-    'recipient_name': partnerName,
-    'body': text,
-  });
+  }) async {
+    final id = await _supabase.insertDirectMessage({
+      'recipient_id': partnerId,
+      'sender_name': author,
+      'recipient_name': partnerName,
+      'body': text,
+    });
+    // Not awaited: the message is already sent, so the alert can follow.
+    unawaited(_supabase.sendPush(id));
+  }
 }

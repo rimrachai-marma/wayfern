@@ -5,6 +5,8 @@ import 'package:wayfern/data/services/geocoding_service.dart';
 import 'package:wayfern/data/services/local_storage_service.dart';
 import 'package:wayfern/data/services/location_service.dart';
 import 'package:wayfern/data/services/photo_picker_service.dart';
+import 'package:wayfern/data/services/push_registration.dart';
+import 'package:wayfern/data/services/push_service.dart';
 import 'package:wayfern/data/services/supabase_service.dart';
 import 'package:wayfern/data/services/weather_service.dart';
 
@@ -38,6 +40,17 @@ final photoPickerServiceProvider = Provider<PhotoPickerService>(
 final biometricServiceProvider = Provider<BiometricService>(
   (_) => const BiometricService(),
 );
+
+final pushServiceProvider = Provider<PushService>((_) => const PushService());
+
+final pushRegistrationProvider = Provider<PushRegistration>((ref) {
+  final registration = PushRegistration(
+    push: ref.watch(pushServiceProvider),
+    supabase: ref.watch(supabaseServiceProvider),
+  );
+  ref.onDispose(registration.dispose);
+  return registration;
+});
 
 /// The current time, replaceable in tests.
 final clockProvider = Provider<DateTime Function()>((_) => DateTime.now);
