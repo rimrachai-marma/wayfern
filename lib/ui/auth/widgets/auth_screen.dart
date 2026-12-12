@@ -52,6 +52,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     }
   }
 
+  Future<void> _google() async {
+    final result = await _viewModel.signInWithGoogle();
+    if (!mounted) return;
+    if (result case Failure(:final error)) {
+      showMessage(context, 'Could not start Google sign-in: $error');
+    }
+  }
+
   Future<void> _register() async {
     if (!_state.termsAccepted) {
       showMessage(context, 'Please accept the terms and conditions');
@@ -224,6 +232,15 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         onPressed: busy ? null : _submit,
         child: Text(busy ? 'Please wait…' : submitLabel),
       ),
+      // Needs a real backend to remember who signed in.
+      if (!_viewModel.isDemo) ...[
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: _google,
+          icon: const Icon(Icons.g_mobiledata, size: 28),
+          label: const Text('Continue with Google'),
+        ),
+      ],
       const SizedBox(height: 8),
       TextButton(
         onPressed: _toggleMode,

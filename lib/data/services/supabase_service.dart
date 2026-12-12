@@ -39,6 +39,22 @@ class SupabaseService {
   Future<void> resetPassword(String email) =>
       _client.auth.resetPasswordForEmail(email);
 
+  /// Opens Google's sign-in page in the browser. Supabase sends the user back
+  /// to the app afterwards: to this same web address on the web, or through
+  /// the `io.supabase.wayfern` link on a phone (set up in the Android manifest
+  /// and iOS Info.plist). The session then arrives through [userChanges].
+  Future<void> signInWithGoogle() => _client.auth.signInWithOAuth(
+    OAuthProvider.google,
+    redirectTo: kIsWeb
+        ? Uri.base.origin
+        : 'io.supabase.wayfern://login-callback/',
+  );
+
+  /// The signed-in user, sent again whenever someone signs in or out. Needed
+  /// because Google sign-in finishes outside the app, in a browser.
+  Stream<User?> get userChanges =>
+      _client.auth.onAuthStateChange.map((change) => change.session?.user);
+
   Future<void> signOut() => _client.auth.signOut();
 
   Future<List<Map<String, dynamic>>> fetchDestinations() =>

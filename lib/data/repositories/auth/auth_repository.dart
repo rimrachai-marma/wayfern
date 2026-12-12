@@ -32,6 +32,10 @@ abstract class AuthRepository extends Notifier<AuthState> {
 
   Future<Result<void>> signIn(String email, String password);
 
+  /// Opens Google's sign-in page. Returns once the page is opened; the account
+  /// appears in [state] later, when the user comes back.
+  Future<Result<void>> signInWithGoogle();
+
   /// The value is true when the user must confirm their email first.
   Future<Result<bool>> signUp(SignUpDetails details);
 

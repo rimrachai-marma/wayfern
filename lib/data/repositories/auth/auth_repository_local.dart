@@ -37,6 +37,10 @@ class AuthRepositoryLocal extends AuthRepository {
   }
 
   @override
+  Future<Result<void>> signInWithGoogle() async =>
+      Result.error(Exception('Google sign-in needs Supabase to be connected'));
+
+  @override
   Future<Result<bool>> signUp(SignUpDetails details) async {
     await _save(Account(name: details.name, email: details.email));
     return const Result.ok(false);

@@ -15,7 +15,17 @@ class AuthRepositorySupabase extends AuthRepository {
   bool get isDemo => false;
 
   @override
-  AuthState build() => const AuthState();
+  AuthState build() {
+    // Google sign-in finishes in a browser, so the session arrives later
+    // through this stream instead of as the answer to a call.
+    final subscription = _supabase.userChanges.listen((user) {
+      if (user != null && state.isReady && state.account == null) {
+        _leaveGuestMode();
+      }
+    });
+    ref.onDispose(subscription.cancel);
+    return const AuthState();
+  }
 
   @override
   Future<void> restore() async {
@@ -32,6 +42,10 @@ class AuthRepositorySupabase extends AuthRepository {
     if (result is Ok) await _leaveGuestMode();
     return result;
   }
+
+  @override
+  Future<Result<void>> signInWithGoogle() =>
+      Result.guard(_supabase.signInWithGoogle);
 
   @override
   Future<Result<bool>> signUp(SignUpDetails details) async {

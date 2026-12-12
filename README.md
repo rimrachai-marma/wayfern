@@ -21,6 +21,8 @@ built with Flutter to learn and practise its ecosystem.
 - Reviews for each destination: read sample reviews and write, edit or delete your own (saved on the device)
 - Hotels, activities, multi-day travel packages and transport on each destination page, with demo booking
 - Optional fingerprint lock (Settings > Privacy), checked with `local_auth`
+- "Continue with Google" through Supabase (setup steps in
+  [`docs/google-login.md`](docs/google-login.md))
 - Community feed with photos, likes and comments
 - Live chat room for each destination
 - Trip planner: create and edit trips, and arrange destinations day by day (saved on the device)
@@ -145,7 +147,7 @@ flutter test
 
 ## Not built yet
 
-Google, Apple and phone login; private messages; real payments;
+Apple and phone login; private messages; real payments;
 push notifications.
 
 ## Before releasing

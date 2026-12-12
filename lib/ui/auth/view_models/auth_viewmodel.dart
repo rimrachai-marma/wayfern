@@ -47,6 +47,8 @@ class AuthViewModel extends Notifier<AuthFormState> {
   Future<Result<void>> signIn(String email, String password) =>
       _whileBusy(() => _auth.signIn(email, password));
 
+  Future<Result<void>> signInWithGoogle() => _auth.signInWithGoogle();
+
   Future<Result<bool>> signUp(SignUpDetails details) =>
       _whileBusy(() => _auth.signUp(details));
 

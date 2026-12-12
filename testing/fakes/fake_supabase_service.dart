@@ -21,6 +21,29 @@ class FakeSupabaseService extends Fake implements SupabaseService {
   bool rejectPosts = false;
   bool offline = false;
   User? _user;
+  final _userChanges = StreamController<User?>.broadcast();
+
+  /// True once the app has sent the user to Google's page.
+  bool googleOpened = false;
+
+  @override
+  Stream<User?> get userChanges => _userChanges.stream;
+
+  @override
+  Future<void> signInWithGoogle() async => googleOpened = true;
+
+  /// What happens when the browser sends the user back to the app.
+  void finishGoogleSignIn(String email, {String? name}) {
+    _user = User(
+      id: 'id-of-$email',
+      appMetadata: const {},
+      userMetadata: {'full_name': ?name},
+      aud: 'authenticated',
+      email: email,
+      createdAt: '2026-12-11T00:00:00Z',
+    );
+    _userChanges.add(_user);
+  }
 
   @override
   User? get currentUser => _user;
@@ -38,7 +61,10 @@ class FakeSupabaseService extends Fake implements SupabaseService {
   }
 
   @override
-  Future<void> signOut() async => _user = null;
+  Future<void> signOut() async {
+    _user = null;
+    _userChanges.add(null);
+  }
 
   @override
   Future<List<Map<String, dynamic>>> fetchBookings() async {
