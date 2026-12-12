@@ -7,4 +7,9 @@ abstract class SettingsRepository {
   String? get themeMode;
 
   Future<void> setThemeMode(String mode);
+
+  /// Whether the app asks for a fingerprint when it opens.
+  bool get appLockEnabled;
+
+  Future<void> setAppLockEnabled({required bool value});
 }

@@ -39,6 +39,7 @@ class SharedPreferencesStorageService implements LocalStorageService {
     'accountBookings',
     'manualLocation',
     'themeMode',
+    'appLock',
     'reviews',
     'trips',
     'accountTrips',

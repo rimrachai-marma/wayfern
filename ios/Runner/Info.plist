@@ -24,6 +24,8 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Wayfern uses Face ID to unlock the app.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Wayfern needs your photos so you can add one to a post.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

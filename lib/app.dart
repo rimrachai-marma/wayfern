@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/routing/router.dart';
 import 'package:wayfern/ui/core/themes/app_theme.dart';
 import 'package:wayfern/ui/core/ui/app_scroll_behavior.dart';
+import 'package:wayfern/ui/lock/widgets/lock_gate.dart';
 import 'package:wayfern/ui/settings/view_models/settings_viewmodel.dart';
 
 class WayfernApp extends ConsumerWidget {
@@ -26,7 +27,9 @@ class WayfernApp extends ConsumerWidget {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 440),
-            child: ClipRect(child: child),
+            child: ClipRect(
+              child: LockGate(child: child ?? const SizedBox.shrink()),
+            ),
           ),
         ),
       ),

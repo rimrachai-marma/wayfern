@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wayfern/data/services/biometric_service.dart';
 import 'package:wayfern/data/services/connectivity_service.dart';
 import 'package:wayfern/data/services/geocoding_service.dart';
 import 'package:wayfern/data/services/local_storage_service.dart';
@@ -32,6 +33,10 @@ final connectivityServiceProvider = Provider<ConnectivityService?>((_) => null);
 
 final photoPickerServiceProvider = Provider<PhotoPickerService>(
   (_) => const PhotoPickerService(),
+);
+
+final biometricServiceProvider = Provider<BiometricService>(
+  (_) => const BiometricService(),
 );
 
 /// The current time, replaceable in tests.

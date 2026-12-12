@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/ui/core/themes/theme_context.dart';
 import 'package:wayfern/ui/core/ui/section_header.dart';
 import 'package:wayfern/ui/core/ui/snackbar.dart';
+import 'package:wayfern/ui/lock/view_models/app_lock_viewmodel.dart';
 import 'package:wayfern/ui/settings/view_models/settings_viewmodel.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -45,6 +46,40 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           const SectionHeader('Privacy'),
+          // Only on phones that can check a fingerprint.
+          if (ref.watch(biometricAvailableProvider).value ?? false)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+              child: SwitchListTile(
+                tileColor: context.colors.surfaceContainer,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                secondary: Icon(
+                  Icons.fingerprint,
+                  color: context.colors.primary,
+                ),
+                title: const Text('Fingerprint lock'),
+                subtitle: const Text(
+                  'Ask for your fingerprint or phone passcode when the app '
+                  'opens.',
+                ),
+                value: ref.watch(
+                  appLockViewModelProvider.select((s) => s.enabled),
+                ),
+                onChanged: (value) async {
+                  final changed = await ref
+                      .read(appLockViewModelProvider.notifier)
+                      .setEnabled(value: value);
+                  if (!changed && context.mounted) {
+                    showMessage(
+                      context,
+                      'Could not confirm it was you. Nothing changed.',
+                    );
+                  }
+                },
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: ListTile(
