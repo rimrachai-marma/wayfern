@@ -1,5 +1,7 @@
 # Wayfern
 
+[![CI](https://github.com/rimrachai-marma/wayfern/actions/workflows/ci.yml/badge.svg)](https://github.com/rimrachai-marma/wayfern/actions/workflows/ci.yml)
+
 *Find your next horizon.* A travel app for discovering and booking destinations,
 built with Flutter to learn and practise its ecosystem.
 
