@@ -5,6 +5,7 @@ class Review {
     required this.rating,
     required this.comment,
     required this.date,
+    this.isSample = false,
   });
 
   factory Review.fromJson(Map<String, dynamic> json) => Review(
@@ -22,6 +23,9 @@ class Review {
   final int rating;
   final String comment;
   final DateTime date;
+
+  /// Made-up demo text. It is shown, but never counted in a rating.
+  final bool isSample;
 
   Map<String, dynamic> toJson() => {
     'destinationId': destinationId,

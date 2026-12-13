@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:wayfern/config/environment.dart';
+import 'package:wayfern/data/services/destination_row.dart';
 import 'package:wayfern/domain/models/post.dart';
 
 /// Thin wrapper around the Supabase client.
@@ -58,7 +59,43 @@ class SupabaseService {
   Future<void> signOut() => _client.auth.signOut();
 
   Future<List<Map<String, dynamic>>> fetchDestinations() =>
-      _client.from('destinations').select();
+      _client.from('destinations').select(destinationSelect);
+
+  /// The photos of every destination, cover first within each.
+  Future<List<Map<String, dynamic>>> fetchDestinationImages() => _client
+      .from('destination_images')
+      .select()
+      .eq('is_visible', true)
+      .order('sort_order', ascending: true)
+      .order('id', ascending: true);
+
+  /// The offers that are switched on, each with the name of its country.
+  Future<List<Map<String, dynamic>>> fetchOffers() =>
+      _client.from('offers').select('*, countries(name)').eq('is_active', true);
+
+  /// Hotels, activities, packages and rides, in the order an admin chose.
+  Future<List<Map<String, dynamic>>> fetchListings() => _client
+      .from('listings')
+      .select()
+      .eq('is_visible', true)
+      .order('sort_order', ascending: true)
+      .order('name', ascending: true);
+
+  /// The category chips an admin wants shown, in their chosen order.
+  Future<List<Map<String, dynamic>>> fetchCategories() => _client
+      .from('categories')
+      .select('name')
+      .eq('is_visible', true)
+      .order('sort_order', ascending: true)
+      .order('name', ascending: true);
+
+  /// The countries an admin wants shown, in their chosen order.
+  Future<List<Map<String, dynamic>>> fetchCountries() => _client
+      .from('countries')
+      .select('name, image_url, sort_order')
+      .eq('is_visible', true)
+      .order('sort_order', ascending: true)
+      .order('name', ascending: true);
 
   /// The logged-in user's bookings, newest first. Row level security in the
   /// database keeps other people's rows out.
@@ -104,7 +141,10 @@ class SupabaseService {
   /// Supabase follows the foreign keys to fetch those in the same request.
   Future<List<Map<String, dynamic>>> fetchPosts() => _client
       .from('posts')
-      .select('*, post_likes(user_id), post_comments(count)')
+      .select(
+        '*, post_likes(user_id), post_comments(count), '
+        'post_images(path, sort_order)',
+      )
       .order('created_at', ascending: false)
       .limit(50);
 
@@ -121,8 +161,15 @@ class SupabaseService {
       .from('post_reports')
       .insert({'post_id': postId, 'reason': reason});
 
-  Future<void> insertPost(Map<String, dynamic> row) =>
-      _client.from('posts').insert(row);
+  /// Saves the post and returns its id.
+  Future<String> insertPost(Map<String, dynamic> row) async {
+    final saved = await _client.from('posts').insert(row).select('id').single();
+    return saved['id'] as String;
+  }
+
+  /// Rows are {post_id, path, sort_order}.
+  Future<void> insertPostImages(List<Map<String, dynamic>> rows) =>
+      _client.from('post_images').insert(rows);
 
   Future<void> deletePost(String id) =>
       _client.from('posts').delete().eq('id', id);
@@ -130,8 +177,9 @@ class SupabaseService {
   /// Uploads to the user's own folder and returns the file's path.
   Future<String> uploadPhoto(PickedPhoto photo) async {
     final extension = photo.contentType.split('/').last;
-    final path =
-        '${currentUser!.id}/${DateTime.now().microsecondsSinceEpoch}.$extension';
+    final tag = photo.shape == null ? '' : '_${photo.shape!.tag}';
+    final name = '${DateTime.now().microsecondsSinceEpoch}$tag.$extension';
+    final path = '${currentUser!.id}/$name';
     await _client.storage
         .from(_photoBucket)
         .uploadBinary(

@@ -20,7 +20,7 @@ class HomeHeader extends StatelessWidget {
   });
 
   final String? userName;
-  final String locationLabel;
+  final String? locationLabel;
   final bool isLocating;
 
   @override
@@ -37,7 +37,9 @@ class HomeHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _LocationRow(
-                label: isLocating ? 'Finding your location…' : locationLabel,
+                label: isLocating
+                    ? 'Finding your location…'
+                    : locationLabel ?? 'Set your location',
               ),
               const SizedBox(height: 20),
               if (name != null && name.isNotEmpty)

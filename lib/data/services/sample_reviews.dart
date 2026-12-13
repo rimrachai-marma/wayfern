@@ -32,5 +32,6 @@ final sampleReviews = <Review>[
       rating: rating,
       comment: comment,
       date: DateTime(2026, 10, 1),
+      isSample: true,
     ),
 ];

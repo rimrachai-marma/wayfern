@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,12 +11,32 @@ import 'package:wayfern/ui/core/ui/destination_card.dart';
 import 'package:wayfern/ui/core/ui/section_header.dart';
 import 'package:wayfern/ui/home/view_models/home_viewmodel.dart';
 import 'package:wayfern/ui/home/widgets/home_header.dart';
+import 'package:wayfern/ui/location/widgets/location_sheet.dart';
+import 'package:wayfern/ui/location/widgets/set_location_prompt.dart';
+
+/// Whether the user was already asked for a location since the app started.
+final _askedForLocationProvider = NotifierProvider<_Asked, bool>(_Asked.new);
+
+class _Asked extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void done() => state = true;
+}
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Asks once, when it turns out the device has no location to give.
+    ref.listen(homeViewModelProvider.select((s) => s.askForLocation), (_, ask) {
+      final asked = ref.read(_askedForLocationProvider.notifier);
+      if (!ask || ref.read(_askedForLocationProvider)) return;
+      if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+      asked.done();
+      unawaited(showLocationPicker(context, locationIsOff: true));
+    });
     return Scaffold(
       body: Consumer(
         builder: (context, ref, _) {
@@ -43,7 +65,17 @@ class HomeScreen extends ConsumerWidget {
                 onSelected: viewModel.selectCategory,
               ),
               const SizedBox(height: 16),
-              _Carousel(state.nearby),
+              if (state.locationLabel != null)
+                _Carousel(state.nearby)
+              else if (state.isLocating)
+                const SizedBox(
+                  height: 120,
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else
+                SetLocationPrompt(
+                  onPressed: () => unawaited(showLocationPicker(context)),
+                ),
               SectionHeader(
                 DestinationSection.recommended.title,
                 onSeeAll: () => context.push(

@@ -17,7 +17,7 @@
 //   1. Remove the "/*" and "*/" lines below.
 //   2. Do the same in
 //      data/repositories/destination/destination_repository_rest.dart
-//   3. Follow the comment above destinationRepositoryProvider in
+//   3. Follow the comment above catalogueRepositoryProvider in
 //      data/repositories/repository_providers.dart
 //
 // Supabase has a REST API built in, so this works with your own project. For

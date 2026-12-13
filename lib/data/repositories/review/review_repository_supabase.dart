@@ -2,12 +2,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wayfern/data/repositories/repository_providers.dart';
 import 'package:wayfern/data/repositories/review/review_repository.dart';
-import 'package:wayfern/data/services/sample_reviews.dart';
 import 'package:wayfern/data/services/service_providers.dart';
 import 'package:wayfern/data/services/supabase_service.dart';
 import 'package:wayfern/domain/models/review.dart';
 
-/// Reviews shared by everyone. The samples are shown after the real ones.
+/// Reviews shared by everyone. Only real reviews from the table: the made-up
+/// samples belong to demo mode.
 class ReviewRepositorySupabase extends ReviewRepository {
   Future<void> _loading = Future.value();
 
@@ -19,7 +19,7 @@ class ReviewRepositorySupabase extends ReviewRepository {
     // reviews are "mine".
     ref.watch(authRepositoryProvider.select((auth) => auth.account?.email));
     _loading = _load();
-    return (mine: const [], others: sampleReviews);
+    return (mine: const [], others: const []);
   }
 
   @override
@@ -66,7 +66,6 @@ class ReviewRepositorySupabase extends ReviewRepository {
         others: List.unmodifiable([
           for (final row in rows)
             if (row['user_id'] != myId) _fromRow(row),
-          ...sampleReviews,
         ]),
       );
     } on Exception catch (error) {

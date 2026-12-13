@@ -58,6 +58,12 @@ void main() {
     expect(guest.read(provider).others.first.comment, 'Lovely beaches');
   });
 
+  test('real mode shows only real reviews, never the samples', () async {
+    final alex = await start('alex@example.com');
+
+    expect(alex.read(provider).others, isEmpty);
+  });
+
   test('never shows part of an email as the name', () async {
     // The fake account has no name.
     final sam = await start('sam@example.com');

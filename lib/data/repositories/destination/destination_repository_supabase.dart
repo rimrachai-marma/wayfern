@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:wayfern/data/repositories/destination/destination_repository.dart';
+import 'package:wayfern/data/services/destination_row.dart';
 import 'package:wayfern/data/services/local_storage_service.dart';
 import 'package:wayfern/data/services/sample_data.dart';
 import 'package:wayfern/data/services/supabase_service.dart';
@@ -31,10 +32,10 @@ class DestinationRepositorySupabase extends DestinationRepository {
       _destinations = _parse(jsonDecode(copy) as List<dynamic>);
     }
     try {
-      final rows = await _supabase.fetchDestinations().timeout(
+      final rows = (await _supabase.fetchDestinations().timeout(
         // A weak connection should not hold up the start of the app.
         const Duration(seconds: 8),
-      );
+      )).map(flattenDestinationRow).toList();
       if (rows.isNotEmpty) {
         _destinations = _parse(rows);
         await _storage.setString(_copyKey, jsonEncode(rows));

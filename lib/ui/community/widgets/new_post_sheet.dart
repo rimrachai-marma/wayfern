@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/domain/models/post.dart';
 import 'package:wayfern/ui/community/view_models/community_viewmodel.dart';
+import 'package:wayfern/ui/community/widgets/crop_screen.dart';
 
 Future<void> showNewPostSheet(BuildContext context) {
   return showModalBottomSheet<void>(
@@ -21,11 +22,8 @@ class _NewPostSheet extends ConsumerStatefulWidget {
 }
 
 class _NewPostSheetState extends ConsumerState<_NewPostSheet> {
-  /// The storage bucket refuses anything bigger.
-  static const _maxPhotoBytes = 5 * 1024 * 1024;
-
   final _text = TextEditingController();
-  PickedPhoto? _photo;
+  final _photos = <PickedPhoto>[];
   bool _sending = false;
   String? _error;
 
@@ -35,16 +33,24 @@ class _NewPostSheetState extends ConsumerState<_NewPostSheet> {
     super.dispose();
   }
 
-  Future<void> _pickPhoto() async {
+  Future<void> _pickPhotos() async {
+    final room = Post.maxPhotos - _photos.length;
+    if (room <= 0) return;
     try {
-      final photo = await ref
+      final picked = await ref
           .read(communityViewModelProvider.notifier)
-          .pickPhoto();
-      if (photo == null || !mounted) return;
-      final tooBig = photo.bytes.length > _maxPhotoBytes;
+          .pickPhotos(limit: room);
+      if (picked.isEmpty || !mounted) return;
+      // Later photos keep the shape of the ones already added.
+      final cropped = await showCropScreen(
+        context,
+        picked.take(room).toList(),
+        shape: _photos.isEmpty ? null : _photos.first.shape,
+      );
+      if (cropped == null || !mounted) return;
       setState(() {
-        if (!tooBig) _photo = photo;
-        _error = tooBig ? 'That photo is over 5 MB. Choose another.' : null;
+        _photos.addAll(cropped);
+        _error = null;
       });
     } on Exception {
       if (mounted) setState(() => _error = 'Could not open that photo.');
@@ -59,7 +65,7 @@ class _NewPostSheetState extends ConsumerState<_NewPostSheet> {
     });
     final sent = await ref
         .read(communityViewModelProvider.notifier)
-        .create(_text.text, _photo);
+        .create(_text.text, List.of(_photos));
     if (!mounted) return;
     if (sent) {
       Navigator.pop(context);
@@ -75,7 +81,6 @@ class _NewPostSheetState extends ConsumerState<_NewPostSheet> {
   Widget build(BuildContext context) {
     // Keeps the view model alive while the sheet is open.
     ref.watch(communityViewModelProvider);
-    final photo = _photo;
     final error = _error;
     return SingleChildScrollView(
       // Stays above the keyboard.
@@ -100,21 +105,52 @@ class _NewPostSheetState extends ConsumerState<_NewPostSheet> {
             ),
             onChanged: (_) => setState(() {}),
           ),
-          if (photo != null) ...[
-            ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: Image.memory(photo.bytes, height: 180, fit: BoxFit.cover),
+          if (_photos.isNotEmpty)
+            SizedBox(
+              height: 96 / _photos.first.shape!.aspectRatio,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: _photos.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
+                itemBuilder: (context, index) => Stack(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.memory(
+                        _photos[index].bytes,
+                        width: 96,
+                        height: 96 / _photos.first.shape!.aspectRatio,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                    Positioned(
+                      top: 2,
+                      right: 2,
+                      child: IconButton.filledTonal(
+                        tooltip: 'Remove photo ${index + 1}',
+                        iconSize: 16,
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(Icons.close),
+                        onPressed: () =>
+                            setState(() => _photos.removeAt(index)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
-            TextButton.icon(
-              onPressed: () => setState(() => _photo = null),
-              icon: const Icon(Icons.close),
-              label: const Text('Remove photo'),
-            ),
-          ] else
-            OutlinedButton.icon(
-              onPressed: _pickPhoto,
-              icon: const Icon(Icons.add_photo_alternate_outlined),
-              label: const Text('Add a photo'),
+          if (_photos.length < Post.maxPhotos)
+            Padding(
+              padding: EdgeInsets.only(top: _photos.isEmpty ? 0 : 8),
+              child: OutlinedButton.icon(
+                onPressed: _pickPhotos,
+                icon: const Icon(Icons.add_photo_alternate_outlined),
+                label: Text(
+                  _photos.isEmpty
+                      ? 'Add photos'
+                      : 'Add more (${_photos.length}/${Post.maxPhotos})',
+                ),
+              ),
             ),
           const SizedBox(height: 12),
           if (error != null)

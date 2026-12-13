@@ -14,6 +14,7 @@ class HomeState {
     required this.userName,
     required this.locationLabel,
     required this.isLocating,
+    required this.askForLocation,
     required this.nearby,
     required this.recommended,
     required this.favorites,
@@ -22,8 +23,13 @@ class HomeState {
 
   final String category;
   final String? userName;
-  final String locationLabel;
+
+  /// Null until there is a location.
+  final String? locationLabel;
   final bool isLocating;
+
+  /// The device has no location to give, so the user should pick one.
+  final bool askForLocation;
 
   /// Follows the selected category chip.
   final List<Destination> nearby;
@@ -40,6 +46,8 @@ class HomeViewModel extends Notifier<HomeState> {
     ref
       ..listen(authRepositoryProvider, (_, _) => _update())
       ..listen(historyRepositoryProvider, (_, _) => _update())
+      // New reviews change ratings, which decide the rows.
+      ..listen(destinationRepositoryProvider, (_, _) => _update())
       ..listen(locationRepositoryProvider, (_, _) => _update());
     final location = ref.read(locationRepositoryProvider.notifier);
     // A provider may not change another one while it is being built.
@@ -58,15 +66,21 @@ class HomeViewModel extends Notifier<HomeState> {
     return HomeState(
       category: category,
       userName: ref.read(authRepositoryProvider).account?.name,
-      locationLabel: location.location.label,
+      locationLabel: location.location?.label,
       isLocating: location.isLocating,
+      askForLocation: location.isUnavailable,
       nearby: destinationsIn(
         DestinationSection.nearby,
         all,
         category: category,
         from: location.location,
       ),
-      recommended: _preview(DestinationSection.recommended, all),
+      recommended: destinationsIn(
+        DestinationSection.recommended,
+        all,
+        from: location.location,
+        viewed: ref.read(historyRepositoryProvider).viewed,
+      ).take(6).toList(),
       favorites: _preview(DestinationSection.favorites, all),
       recentlyViewed: ref
           .read(historyRepositoryProvider)

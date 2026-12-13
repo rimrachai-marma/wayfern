@@ -23,7 +23,7 @@ void main() {
         key: UniqueKey(),
         overrides: createOverrides(
           storage: storage,
-          locationService: FakeLocationService(),
+          locationService: FakeLocationService((lat: 41, lng: 29)),
         ),
         child: const WayfernApp(),
       ),

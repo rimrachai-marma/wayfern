@@ -9,7 +9,13 @@ typedef SectionArgs = ({DestinationSection section, String category});
 final sectionViewModelProvider = NotifierProvider.autoDispose
     .family<SectionViewModel, SectionState, SectionArgs>(SectionViewModel.new);
 
-typedef SectionState = ({String category, List<Destination> places});
+typedef SectionState = ({
+  String category,
+  List<Destination> places,
+
+  /// The section is measured from the user, and there is no location yet.
+  bool needsLocation,
+});
 
 class SectionViewModel extends Notifier<SectionState> {
   SectionViewModel(this.args);
@@ -27,13 +33,18 @@ class SectionViewModel extends Notifier<SectionState> {
 
   void selectCategory(String category) => state = _stateFor(category);
 
-  SectionState _stateFor(String category) => (
-    category: category,
-    places: destinationsIn(
-      args.section,
-      ref.read(destinationRepositoryProvider).destinations,
+  SectionState _stateFor(String category) {
+    final from = ref.read(locationRepositoryProvider).location;
+    return (
       category: category,
-      from: ref.read(locationRepositoryProvider).location,
-    ),
-  );
+      places: destinationsIn(
+        args.section,
+        ref.read(destinationRepositoryProvider).destinations,
+        category: category,
+        from: from,
+        viewed: ref.read(historyRepositoryProvider).viewed,
+      ),
+      needsLocation: args.section == DestinationSection.nearby && from == null,
+    );
+  }
 }

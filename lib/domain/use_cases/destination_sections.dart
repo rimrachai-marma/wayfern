@@ -1,6 +1,7 @@
 import 'package:latlong2/latlong.dart';
 import 'package:wayfern/domain/models/destination.dart';
 import 'package:wayfern/domain/models/user_location.dart';
+import 'package:wayfern/domain/use_cases/recommend_destinations.dart';
 import 'package:wayfern/domain/use_cases/search_destinations.dart';
 
 /// The curated rows on the home screen. Each has its own "See All" page.
@@ -18,23 +19,24 @@ const _nearbyRadiusKm = 3000;
 
 /// Shown when nothing is within the radius.
 const _closestCount = 6;
-const _recommendedRating = 4.8;
-const _favoriteReviews = 2000;
 
 /// The destinations belonging to [section], best match first.
 List<Destination> destinationsIn(
   DestinationSection section,
   List<Destination> all, {
   String category = allCategory,
-  UserLocation from = UserLocation.fallback,
+  UserLocation? from,
+  List<String> viewed = const [],
 }) {
-  const distance = Distance();
-  final origin = LatLng(from.lat, from.lng);
-  double kmAway(Destination d) => distance(origin, LatLng(d.lat, d.lng)) / 1000;
-
   // Sorted by number of reviews.
   final inCategory = searchDestinations(all, category: category);
   List<Destination> nearest() {
+    // Without a location nothing is "nearby".
+    if (from == null) return const [];
+    const distance = Distance();
+    final origin = LatLng(from.lat, from.lng);
+    double kmAway(Destination d) =>
+        distance(origin, LatLng(d.lat, d.lng)) / 1000;
     final byDistance = [...inCategory]
       ..sort((a, b) => kmAway(a).compareTo(kmAway(b)));
     final within = byDistance
@@ -45,10 +47,15 @@ List<Destination> destinationsIn(
 
   return switch (section) {
     DestinationSection.nearby => nearest(),
-    DestinationSection.recommended =>
-      inCategory.where((d) => d.rating >= _recommendedRating).toList()
-        ..sort((a, b) => b.rating.compareTo(a.rating)),
+    // A mix of near you, rating, and what you viewed and places near it.
+    DestinationSection.recommended => recommendDestinations(
+      inCategory,
+      all: all,
+      from: from,
+      viewed: viewed,
+    ),
+    // The most reviewed first, because inCategory is sorted that way.
     DestinationSection.favorites =>
-      inCategory.where((d) => d.reviews >= _favoriteReviews).toList(),
+      inCategory.where((d) => d.hasReviews).toList(),
   };
 }

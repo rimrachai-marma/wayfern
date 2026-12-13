@@ -156,6 +156,62 @@ class FakeSupabaseService extends Fake implements SupabaseService {
     favorites.remove(destinationId);
   }
 
+  /// Rows of the destination_images table, already in display order.
+  final destinationImages = <Map<String, dynamic>>[];
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchDestinationImages() async {
+    _checkOnline();
+    return [
+      for (final row in destinationImages) {...row},
+    ];
+  }
+
+  /// Rows of the offers table. A country offer carries the joined country
+  /// as `countries: {name: ...}`.
+  final offers = <Map<String, dynamic>>[];
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchOffers() async {
+    _checkOnline();
+    return [
+      for (final row in offers) {...row},
+    ];
+  }
+
+  /// Rows of the listings table, already in display order.
+  final listings = <Map<String, dynamic>>[];
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchListings() async {
+    _checkOnline();
+    return [
+      for (final row in listings) {...row},
+    ];
+  }
+
+  /// Rows of the categories table, already in display order.
+  final categories = <Map<String, dynamic>>[];
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchCategories() async {
+    _checkOnline();
+    return [
+      for (final row in categories) {...row},
+    ];
+  }
+
+  /// Rows of the countries table, already in display order.
+  final countries = <Map<String, dynamic>>[];
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchCountries() async {
+    _checkOnline();
+    return [
+      for (final row in countries) {...row},
+    ];
+  }
+
   @override
   Future<List<Map<String, dynamic>>> fetchDestinations() async {
     _checkOnline();
@@ -173,19 +229,36 @@ class FakeSupabaseService extends Fake implements SupabaseService {
   }
 
   @override
-  Future<void> insertPost(Map<String, dynamic> row) async {
+  Future<String> insertPost(Map<String, dynamic> row) async {
     _checkOnline();
     if (rejectPosts) throw Exception('Refused');
+    final id = 'post-${posts.length}';
     posts.insert(0, {
       ...row,
-      'id': 'post-${posts.length}',
+      'id': id,
       'user_id': _user!.id,
       'created_at': '2026-12-11T10:00:00Z',
       'post_likes': <Map<String, dynamic>>[],
       'post_comments': [
         {'count': 0},
       ],
+      'post_images': <Map<String, dynamic>>[],
     });
+    return id;
+  }
+
+  /// Makes saving a post's photo rows fail while the post itself saves.
+  bool rejectPostImages = false;
+
+  @override
+  Future<void> insertPostImages(List<Map<String, dynamic>> rows) async {
+    _checkOnline();
+    if (rejectPostImages) throw Exception('Refused');
+    for (final row in rows) {
+      (posts.firstWhere((p) => p['id'] == row['post_id'])['post_images']
+              as List<Map<String, dynamic>>)
+          .add({'path': row['path'], 'sort_order': row['sort_order']});
+    }
   }
 
   /// Who reported which post: {post_id, user_id, reason}.
@@ -215,7 +288,8 @@ class FakeSupabaseService extends Fake implements SupabaseService {
   @override
   Future<String> uploadPhoto(PickedPhoto photo) async {
     _checkOnline();
-    final path = '${_user!.id}/photo-${photos.length}.jpeg';
+    final tag = photo.shape == null ? '' : '_${photo.shape!.tag}';
+    final path = '${_user!.id}/photo-${photos.length}$tag.jpeg';
     photos.add(path);
     return path;
   }
@@ -291,8 +365,29 @@ class FakeSupabaseService extends Fake implements SupabaseService {
   Future<String> insertComment(Map<String, dynamic> row) async {
     _checkOnline();
     final id = 'comment-${comments.length}';
-    comments.add({...row, 'id': id});
+    comments.add({
+      ...row,
+      'id': id,
+      'user_id': _user?.id,
+      // Each one a minute after the one before, so the order is clear.
+      'created_at': DateTime.utc(
+        2026,
+        12,
+        11,
+        10,
+        comments.length,
+      ).toIso8601String(),
+    });
     return id;
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchComments(String postId) async {
+    _checkOnline();
+    return [
+      for (final row in comments)
+        if (row['post_id'] == postId) {...row},
+    ];
   }
 
   @override

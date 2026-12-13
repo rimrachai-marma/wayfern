@@ -19,8 +19,9 @@ class CommentsViewModel extends AsyncNotifier<List<Comment>> {
   Future<List<Comment>> build() =>
       ref.watch(communityRepositoryProvider).comments(postId);
 
-  /// Returns false when the comment could not be sent.
-  Future<bool> add(String text) {
+  /// A reply when [parentId] is given. Returns false when it could not be
+  /// sent.
+  Future<bool> add(String text, {String? parentId}) {
     final account = ref.read(authRepositoryProvider).account;
     final repository = ref.read(communityRepositoryProvider);
     return _change(
@@ -28,6 +29,7 @@ class CommentsViewModel extends AsyncNotifier<List<Comment>> {
         postId,
         author: account?.publicName ?? 'Guest traveler',
         text: text.trim(),
+        parentId: parentId,
       ),
     );
   }

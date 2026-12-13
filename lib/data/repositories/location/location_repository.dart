@@ -3,13 +3,18 @@ import 'package:wayfern/domain/models/user_location.dart';
 
 class LocationState {
   const LocationState({
-    this.location = UserLocation.fallback,
+    this.location,
     this.isManual = false,
     this.isLocating = false,
+    this.isUnavailable = false,
   });
 
-  /// [UserLocation.fallback] until one is found or picked.
-  final UserLocation location;
+  /// Null until one is found or picked. There is no made-up default.
+  final UserLocation? location;
+
+  /// The device could not give a location and none was picked, so the user has
+  /// to be asked for one.
+  final bool isUnavailable;
 
   /// Whether the user picked [location] by hand.
   final bool isManual;

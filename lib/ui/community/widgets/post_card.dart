@@ -9,7 +9,7 @@ import 'package:wayfern/ui/community/view_models/community_viewmodel.dart';
 import 'package:wayfern/ui/community/widgets/comments_sheet.dart';
 import 'package:wayfern/ui/core/themes/app_colors.dart';
 import 'package:wayfern/ui/core/themes/theme_context.dart';
-import 'package:wayfern/ui/core/ui/photo.dart';
+import 'package:wayfern/ui/core/ui/photo_carousel.dart';
 import 'package:wayfern/ui/core/ui/snackbar.dart';
 
 class PostCard extends ConsumerWidget {
@@ -86,21 +86,21 @@ class PostCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final canPost = ref.watch(canPostProvider);
-    final bytes = post.imageBytes;
-    final url = post.imageUrl;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: context.colors.surfaceContainer,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    final photos = [
+      for (final photo in post.photos)
+        if (photo.url != null || photo.bytes != null)
+          CarouselPhoto(url: photo.url, bytes: photo.bytes),
+    ];
+    // Flat, like Instagram: no card, and photos reach both edges.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+          child: Row(
             children: [
               CircleAvatar(
-                radius: 18,
+                radius: 17,
                 backgroundColor: context.colors.primary,
                 child: Text(
                   post.author.characters.first.toUpperCase(),
@@ -109,22 +109,9 @@ class PostCard extends ConsumerWidget {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      post.author,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    Text(
-                      MaterialLocalizations.of(context)
-                          .formatShortDate(post.date),
-                      style: TextStyle(
-                        color: context.colors.onSurfaceVariant,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  post.author,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
               ),
               if (post.isMine)
@@ -151,22 +138,19 @@ class PostCard extends ConsumerWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 10),
-          Text(post.text),
-          if (bytes != null || url != null) ...[
-            const SizedBox(height: 10),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: AspectRatio(
-                aspectRatio: 4 / 3,
-                child: bytes != null
-                    ? Image.memory(bytes, fit: BoxFit.cover)
-                    : Photo(url!),
-              ),
-            ),
-          ],
-          const SizedBox(height: 4),
-          Row(
+        ),
+        if (photos.isNotEmpty)
+          AspectRatio(
+            // Posts made before cropping keep the old 4:3.
+            aspectRatio: post.shape?.aspectRatio ?? 4 / 3,
+            // Swipe through several photos.
+            child: PhotoCarousel(photos: photos),
+          )
+        else
+          _caption(),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Row(
             children: [
               IconButton(
                 tooltip: post.liked ? 'Unlike' : 'Like',
@@ -177,7 +161,7 @@ class PostCard extends ConsumerWidget {
                 onPressed: canPost ? () => _like(context, ref) : null,
               ),
               Text('${post.likes}'),
-              const SizedBox(width: 12),
+              const SizedBox(width: 8),
               IconButton(
                 tooltip: 'Comments',
                 icon: const Icon(Icons.chat_bubble_outline),
@@ -186,8 +170,25 @@ class PostCard extends ConsumerWidget {
               Text('${post.comments}'),
             ],
           ),
-        ],
-      ),
+        ),
+        // Under the actions when there is a photo, above them when not.
+        if (photos.isNotEmpty) _caption(),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          child: Text(
+            MaterialLocalizations.of(context).formatShortDate(post.date),
+            style: TextStyle(
+              color: context.colors.onSurfaceVariant,
+              fontSize: 12,
+            ),
+          ),
+        ),
+      ],
     );
   }
+
+  Widget _caption() => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+    child: Text(post.text),
+  );
 }

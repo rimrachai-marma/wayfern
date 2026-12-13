@@ -13,7 +13,20 @@ class PhotoPickerService {
       maxWidth: 1600,
       imageQuality: 80,
     );
-    if (file == null) return null;
+    return file == null ? null : _read(file);
+  }
+
+  /// Several photos at once, at most [limit]. Empty if the user backs out.
+  Future<List<PickedPhoto>> pickMany({required int limit}) async {
+    final files = await ImagePicker().pickMultiImage(
+      maxWidth: 1600,
+      imageQuality: 80,
+      limit: limit,
+    );
+    return [for (final file in files.take(limit)) await _read(file)];
+  }
+
+  Future<PickedPhoto> _read(XFile file) async {
     final name = file.name.toLowerCase();
     return PickedPhoto(
       bytes: await file.readAsBytes(),

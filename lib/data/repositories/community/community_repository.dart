@@ -5,10 +5,11 @@ abstract class CommunityRepository {
   /// Newest first.
   Future<List<Post>> posts();
 
+  /// [photos] go on the post in this order, up to [Post.maxPhotos].
   Future<void> createPost({
     required String author,
     required String text,
-    PickedPhoto? photo,
+    List<PickedPhoto> photos = const [],
   });
 
   Future<void> deletePost(Post post);
@@ -19,14 +20,18 @@ abstract class CommunityRepository {
 
   Future<void> setLike(String postId, {required bool liked});
 
-  /// Oldest first.
+  /// Every comment and reply, oldest first. A reply carries the id of the
+  /// comment it answers in [Comment.parentId].
   Future<List<Comment>> comments(String postId);
 
+  /// A reply when [parentId] is given, otherwise a comment on the post.
   Future<void> addComment(
     String postId, {
     required String author,
     required String text,
+    String? parentId,
   });
 
+  /// Also deletes the replies under it.
   Future<void> deleteComment(Comment comment);
 }

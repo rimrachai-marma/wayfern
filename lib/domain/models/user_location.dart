@@ -6,13 +6,6 @@ class UserLocation {
     required this.label,
   });
 
-  /// Used until the device shares its position, or if it never does.
-  static const fallback = UserLocation(
-    lat: 41.0082,
-    lng: 28.9784,
-    label: 'Istanbul, Turkey',
-  );
-
   final double lat;
   final double lng;
 

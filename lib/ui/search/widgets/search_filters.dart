@@ -46,14 +46,19 @@ class SearchFilters extends StatelessWidget {
                 ),
                 const SizedBox(height: 20),
                 Text(
-                  'Budget: up to \$${state.maxPrice.round()} a night',
+                  state.anyPrice
+                      ? 'Budget: any price'
+                      : 'Budget: up to \$${state.maxPrice.round()} a night',
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 Slider(
                   value: state.maxPrice,
-                  min: SearchViewModel.minPrice,
-                  max: SearchViewModel.priceCeiling,
-                  divisions: 30,
+                  min: state.priceRange.min,
+                  max: state.priceRange.max,
+                  divisions:
+                      ((state.priceRange.max - state.priceRange.min) /
+                              SearchViewModel.priceStep)
+                          .round(),
                   onChanged: viewModel.setMaxPrice,
                 ),
               ],

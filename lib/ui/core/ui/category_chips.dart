@@ -1,8 +1,9 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:wayfern/domain/models/destination.dart';
+import 'package:wayfern/data/repositories/repository_providers.dart';
 import 'package:wayfern/ui/core/themes/theme_context.dart';
 
-class CategoryChips extends StatelessWidget {
+class CategoryChips extends ConsumerWidget {
   const CategoryChips({
     required this.selected,
     required this.onSelected,
@@ -13,16 +14,17 @@ class CategoryChips extends StatelessWidget {
   final ValueChanged<String> onSelected;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final categories = ref.watch(categoriesProvider);
     return SizedBox(
       height: 48,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 20),
-        itemCount: destinationCategories.length,
+        itemCount: categories.length,
         separatorBuilder: (_, _) => const SizedBox(width: 12),
         itemBuilder: (_, i) {
-          final category = destinationCategories[i];
+          final category = categories[i];
           final active = category == selected;
           return Material(
             color: active

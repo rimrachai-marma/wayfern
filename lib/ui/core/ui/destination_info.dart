@@ -31,13 +31,36 @@ class RatingLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!destination.hasReviews) {
+      // Nobody has reviewed it yet, so there is no rating to show.
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.star_outline_rounded,
+            size: 18,
+            color: context.colors.onSurfaceVariant,
+          ),
+          const SizedBox(width: 4),
+          Text(
+            'New',
+            style: TextStyle(
+              color: context.colors.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
+              fontSize: 13,
+            ),
+          ),
+        ],
+      );
+    }
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         const Icon(Icons.star_rounded, size: 18, color: AppColors.star),
         const SizedBox(width: 4),
         Text(
-          '${destination.rating}',
+          // One decimal always: a web build would print 4.0 as just 4.
+          destination.rating.toStringAsFixed(1),
           style: const TextStyle(
             color: AppColors.star,
             fontWeight: FontWeight.w600,

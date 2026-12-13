@@ -83,7 +83,8 @@ class _ListingSheet extends ConsumerWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              '★ ${listing.rating} · \$${listing.price} ${listing.priceUnit}',
+              '\$${listing.price} ${listing.priceUnit}'
+              '${listing.discount > 0 ? ' · ${listing.discount}% off' : ''}',
               style: muted,
             ),
             const SizedBox(height: 8),
@@ -112,7 +113,7 @@ class _ListingSheet extends ConsumerWidget {
             CounterRow(
               label: listing.isHotel ? 'Guests' : 'People',
               value: state.guests,
-              max: ListingViewModel.maxGuests,
+              max: state.guestLimit,
               onChanged: viewModel.setGuests,
             ),
             if (listing.isHotel) ...[
@@ -120,6 +121,8 @@ class _ListingSheet extends ConsumerWidget {
                 label: 'Rooms',
                 value: state.rooms,
                 max: ListingViewModel.maxRooms,
+                min: state.minRooms,
+                hint: 'Up to ${listing.maxGuestsPerRoom} guests per room',
                 onChanged: viewModel.setRooms,
               ),
               PriceSummary(state.quote),

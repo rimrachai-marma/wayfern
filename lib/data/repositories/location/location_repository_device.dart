@@ -58,16 +58,18 @@ class LocationRepositoryDevice extends LocationRepository {
 
   Future<bool> _locate() async {
     final choicesBefore = _choices;
+    var found = false;
     try {
       final at = await ref.read(locationServiceProvider).currentPosition();
       if (at == null) return false;
-      final found = UserLocation(
+      final here = UserLocation(
         lat: at.lat,
         lng: at.lng,
         label: await _nameOf(at),
       );
+      found = true;
       if (choicesBefore != _choices) return true;
-      state = LocationState(location: found, isLocating: true);
+      state = LocationState(location: here, isLocating: true);
       await _storage.remove(_key);
       return true;
     } on Exception catch (error) {
@@ -79,6 +81,7 @@ class LocationRepositoryDevice extends LocationRepository {
         state = LocationState(
           location: state.location,
           isManual: state.isManual,
+          isUnavailable: !found && state.location == null,
         );
       }
     }

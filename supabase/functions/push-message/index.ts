@@ -68,10 +68,11 @@ Deno.serve(async (req) => {
         },
       };
     } else if (comment_id) {
-      // A comment on a post: alert the post's author.
+      // A comment on a post: alert the post's author. A reply to a comment
+      // alerts the author of that comment instead.
       const { data: comment } = await asCaller
         .from('post_comments')
-        .select('id, user_id, post_id, author, body')
+        .select('id, user_id, post_id, parent_id, author, body')
         .eq('id', comment_id)
         .maybeSingle();
       if (!comment || comment.user_id !== userData.user.id) {
@@ -83,11 +84,24 @@ Deno.serve(async (req) => {
         .eq('id', comment.post_id)
         .maybeSingle();
       if (!post) return reply({ error: 'Post not found' }, 404);
-      // Commenting on your own post needs no alert.
-      if (post.user_id === userData.user.id) return reply({ sent: 0 });
+      let recipientId = post.user_id;
+      let title = `${comment.author} commented on your post`;
+      if (comment.parent_id) {
+        const { data: parent } = await asCaller
+          .from('post_comments')
+          .select('user_id')
+          .eq('id', comment.parent_id)
+          .maybeSingle();
+        if (parent) {
+          recipientId = parent.user_id;
+          title = `${comment.author} replied to your comment`;
+        }
+      }
+      // Answering yourself needs no alert.
+      if (recipientId === userData.user.id) return reply({ sent: 0 });
       alert = {
-        recipientId: post.user_id,
-        title: `${comment.author} commented on your post`,
+        recipientId,
+        title,
         body: String(comment.body),
         data: { type: 'comment', post_id: comment.post_id },
       };

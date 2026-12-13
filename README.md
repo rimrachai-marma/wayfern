@@ -3,7 +3,25 @@
 [![CI](https://github.com/rimrachai-marma/wayfern/actions/workflows/ci.yml/badge.svg)](https://github.com/rimrachai-marma/wayfern/actions/workflows/ci.yml)
 
 *Find your next horizon.* A travel app for discovering and booking destinations,
-built with Flutter to learn and practise its ecosystem.
+built with Flutter to learn and practise its ecosystem. It runs on Android and
+in the browser. It starts in demo mode with no setup, and can use
+[Supabase](https://supabase.com) for accounts, a community feed and private
+messages.
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/home.jpg" width="30%" alt="Home">
+  <img src="docs/screenshots/explore.jpg" width="30%" alt="Explore">
+  <img src="docs/screenshots/map.jpg" width="30%" alt="Map">
+</p>
+<p align="center">
+  <img src="docs/screenshots/details.jpg" width="30%" alt="Destination details">
+  <img src="docs/screenshots/community.jpg" width="30%" alt="Community feed">
+  <img src="docs/screenshots/profile.jpg" width="30%" alt="Profile">
+</p>
+
+These come from demo mode, so every name and photo is sample data.
 
 ## Features
 
@@ -47,8 +65,21 @@ flutter pub get
 flutter run -d chrome
 ```
 
-To run on Android, install Android Studio, start an emulator and use
-`flutter run`. The Android and iOS builds have not been tested yet.
+### Android
+
+Install Android Studio (it brings the Android SDK), then start an emulator or
+plug in a phone with USB debugging on, and run `flutter run`.
+
+To build an installable APK:
+
+```bash
+flutter build apk --release
+```
+
+Add `--dart-define-from-file=supabase.env.json` to the command (see
+[Connect Supabase](#connect-supabase-optional)) to build with your backend. The
+file appears at `build/app/outputs/flutter-apk/app-release.apk`. Android builds
+have been tried on a real phone. iOS has not been tested.
 
 ## Connect Supabase (optional)
 
@@ -70,16 +101,30 @@ valid email can log in.
 
 4. Run [`supabase/community.sql`](supabase/community.sql) for the community feed
    and [`supabase/chat.sql`](supabase/chat.sql) for the live chat rooms. Run [`supabase/reports.sql`](supabase/reports.sql) to
-   let people report community posts; read the reports in the dashboard under
+   let people report community posts, and [`supabase/community_threads.sql`](supabase/community_threads.sql)
+   for up to 6 photos on a post and nested replies to comments (redeploy the
+   `push-message` function so a reply alerts the person being answered); read the reports in the dashboard under
    Table Editor > `post_reports`. Run [`supabase/messages.sql`](supabase/messages.sql)
    for private one-to-one messages, then
    [`supabase/message_photos.sql`](supabase/message_photos.sql) to let them
-   carry photos (kept in a private storage bucket).
+   carry photos (kept in a private storage bucket). Run
+   [`supabase/push.sql`](supabase/push.sql) too if you want phone alerts (see
+   [`docs/push-notifications.md`](docs/push-notifications.md)).
    Also run [`supabase/bookings.sql`](supabase/bookings.sql),
    [`supabase/trips.sql`](supabase/trips.sql),
    [`supabase/reviews.sql`](supabase/reviews.sql) and
    [`supabase/favorites.sql`](supabase/favorites.sql) in the SQL Editor too, for
-   bookings, trips, shared reviews and favorites.
+   bookings, trips, shared reviews and favorites. Run
+   [`supabase/listings.sql`](supabase/listings.sql) for the hotels, activities,
+   packages and rides shown on each destination, with their prices and room
+   sizes (add and edit them in the dashboard; a destination's "From" price is
+   its cheapest hotel), then [`supabase/offers.sql`](supabase/offers.sql) for
+   sales: one offer can cover every place, one country or one destination, with
+   start and end dates, and the biggest running offer wins. Run
+   [`supabase/destination_images.sql`](supabase/destination_images.sql) for the
+   photos of each destination: the first photo is the cover, all of them show
+   in a swipeable slider (add and reorder them in `destination_images`). Run [`supabase/countries.sql`](supabase/countries.sql) last (see
+   [Countries, cities and ratings](#countries-cities-and-ratings)).
 5. Start the app with it:
 
 ```bash
@@ -90,6 +135,27 @@ Supabase then handles login, registration, password reset and the destination
 list, keeps each user's bookings, trips and favorites, and shares reviews between
 users. Whatever a guest saves stays only on the device. There is no way to report
 a review; remove unwanted ones in the Supabase dashboard.
+
+### Countries, cities and ratings
+
+[`supabase/countries.sql`](supabase/countries.sql) adds `countries`, `cities`,
+`currencies` and `languages` as tables of their own, filled from your existing
+destinations. Each currency and language is stored once and shared by every
+country that uses it. A country name is unique, and a city name is unique inside
+its country. Edit them in the Table Editor (or from an admin app):
+
+- **Explore** shows the countries that are visible in the `countries` table, in
+  `sort_order`, each with its `image_url`. A country with no destination yet is
+  left out. Without the table, the list comes from the destinations.
+- Pick a `city_id` on a destination and its city, country, currency and
+  languages are filled in for you.
+- **Ratings** are never typed in. The app works each destination's average and
+  review count out from the `reviews` table, so they change the moment someone
+  writes or deletes a review. A destination nobody reviewed shows "New". The old
+  `rating` and `reviews` columns of `destinations` are ignored; once every phone
+  has the new app, run [`supabase/cleanup_destinations.sql`](supabase/cleanup_destinations.sql)
+  to remove them. It also removes the copied `city`, `country`, `category`,
+  `currency` and `language` text: the app reads those through the links.
 
 ## Learning: connect with a REST API
 
@@ -146,7 +212,12 @@ When adding a feature:
 | `geolocator` | Device location |
 | `http` | Place name lookup and city search |
 | `shared_preferences` | On-device storage |
-| `supabase_flutter` | Optional backend |
+| `supabase_flutter` | Optional backend: login, database, realtime, storage |
+| `firebase_core`, `firebase_messaging` | Push notifications on Android |
+| `local_auth` | Fingerprint lock |
+| `image_picker` | Photos in posts and messages |
+| `connectivity_plus` | Offline notice |
+| `cached_network_image` | Photos that stay on the device once loaded |
 | `google_fonts` | The Inter typeface |
 
 ## Tests
@@ -156,9 +227,11 @@ flutter analyze
 flutter test
 ```
 
+GitHub Actions runs both on every push (see the badge at the top).
+
 ## Not built yet
 
-Apple and phone login; real payments.
+Real payments. Bookings stay a demo until a payment provider is connected.
 
 ## Before releasing
 

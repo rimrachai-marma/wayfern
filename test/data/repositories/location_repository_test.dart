@@ -36,15 +36,16 @@ void main() {
     final app = create(position: tokyo, name: 'Tokyo, Japan');
 
     expect(await repositoryOf(app).useDevice(), isTrue);
-    expect(stateOf(app).location.label, 'Tokyo, Japan');
-    expect(stateOf(app).location.lat, tokyo.lat);
+    expect(stateOf(app).location?.label, 'Tokyo, Japan');
+    expect(stateOf(app).location?.lat, tokyo.lat);
   });
 
-  test('keeps the fallback when permission is denied', () async {
+  test('has no location when permission is denied', () async {
     final app = create();
 
     expect(await repositoryOf(app).useDevice(), isFalse);
-    expect(stateOf(app).location, UserLocation.fallback);
+    expect(stateOf(app).location, isNull);
+    expect(stateOf(app).isUnavailable, isTrue);
     expect(stateOf(app).isLocating, isFalse);
   });
 
@@ -53,8 +54,8 @@ void main() {
 
     await repositoryOf(app).refresh();
 
-    expect(stateOf(app).location.label, 'Your location');
-    expect(stateOf(app).location.lng, tokyo.lng);
+    expect(stateOf(app).location?.label, 'Your location');
+    expect(stateOf(app).location?.lng, tokyo.lng);
   });
 
   test('a chosen place survives a restart and is not overwritten', () async {
@@ -65,7 +66,7 @@ void main() {
     await repositoryOf(restarted).refresh();
 
     expect(stateOf(restarted).isManual, isTrue);
-    expect(stateOf(restarted).location.label, 'Sylhet');
+    expect(stateOf(restarted).location?.label, 'Sylhet');
   });
 
   test('switching to the device location forgets the chosen place', () async {
@@ -76,7 +77,7 @@ void main() {
     await repositoryOf(app).useDevice();
 
     expect(stateOf(app).isManual, isFalse);
-    expect(stateOf(app).location.label, 'Tokyo, Japan');
+    expect(stateOf(app).location?.label, 'Tokyo, Japan');
     expect(storage.values, isEmpty);
   });
 
@@ -87,7 +88,7 @@ void main() {
     await repositoryOf(app).choose(sylhet);
     await lookup;
 
-    expect(stateOf(app).location.label, 'Sylhet');
+    expect(stateOf(app).location?.label, 'Sylhet');
     expect(stateOf(app).isLocating, isFalse);
   });
 

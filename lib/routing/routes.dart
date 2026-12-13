@@ -28,8 +28,8 @@ abstract final class Routes {
   static const tripPath = '/trips/:id';
   static const sectionPath = '/section/:name';
   static const destinationPath = '/destination/:id';
-  static const bookingPath = 'book';
   static const chatPath = 'chat';
+  static const reviewsPath = 'reviews';
 
   static String search({String? query, String? category}) => Uri(
     path: searchPath,
@@ -45,7 +45,7 @@ abstract final class Routes {
 
   static String destination(String id) => '/destination/$id';
 
-  static String book(String id) => '${destination(id)}/$bookingPath';
-
   static String chat(String id) => '${destination(id)}/$chatPath';
+
+  static String reviews(String id) => '${destination(id)}/$reviewsPath';
 }

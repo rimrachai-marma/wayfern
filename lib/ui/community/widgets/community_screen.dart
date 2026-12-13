@@ -39,11 +39,11 @@ class CommunityScreen extends ConsumerWidget {
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             // The bottom space keeps the last post clear of the button.
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
+            padding: const EdgeInsets.only(bottom: 96),
             children: [
               if (!canPost)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                   child: Text(
                     'Log in to post, like or comment.',
                     style: TextStyle(color: context.colors.onSurfaceVariant),
@@ -56,10 +56,15 @@ class CommunityScreen extends ConsumerWidget {
                   message: 'Be the first to share a travel moment.',
                 ),
               for (final post in posts)
-                Padding(
+                // As wide as a phone, also on a big screen.
+                Center(
                   key: ValueKey(post.id),
-                  padding: const EdgeInsets.only(bottom: 14),
-                  child: PostCard(post),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 500),
+                    child: Column(
+                      children: [PostCard(post), const Divider(height: 1)],
+                    ),
+                  ),
                 ),
             ],
           ),

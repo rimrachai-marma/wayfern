@@ -25,18 +25,19 @@ class CommunityViewModel extends AsyncNotifier<List<Post>> {
     return ref.watch(communityRepositoryProvider).posts();
   }
 
-  Future<PickedPhoto?> pickPhoto() =>
-      ref.read(photoPickerServiceProvider).pick();
+  /// Photos from the device, at most [limit] at once.
+  Future<List<PickedPhoto>> pickPhotos({required int limit}) =>
+      ref.read(photoPickerServiceProvider).pickMany(limit: limit);
 
   /// Returns false when the post could not be sent.
-  Future<bool> create(String text, PickedPhoto? photo) {
+  Future<bool> create(String text, List<PickedPhoto> photos) {
     final account = ref.read(authRepositoryProvider).account;
     final repository = ref.read(communityRepositoryProvider);
     return _change(
       () => repository.createPost(
         author: account?.publicName ?? 'Guest traveler',
         text: text.trim(),
-        photo: photo,
+        photos: photos,
       ),
     );
   }

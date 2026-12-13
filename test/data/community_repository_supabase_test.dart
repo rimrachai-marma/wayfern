@@ -20,16 +20,67 @@ void main() {
     await supabase.signIn('sam@example.com', 'secret123');
   });
 
-  Future<void> post() =>
-      repository.createPost(author: 'Sam', text: 'Hello', photo: photo);
+  Future<void> post({int photos = 1}) => repository.createPost(
+    author: 'Sam',
+    text: 'Hello',
+    photos: [for (var i = 0; i < photos; i++) photo],
+  );
 
   test('uploads the photo and links it to the post', () async {
     await post();
     final saved = (await repository.posts()).single;
 
     expect(supabase.photos, hasLength(1));
-    expect(saved.imageUrl, 'https://example.com/${supabase.photos.single}');
+    expect(
+      saved.photos.single.url,
+      'https://example.com/${supabase.photos.single}',
+    );
+    expect(saved.photos.single.path, supabase.photos.single);
     expect(saved.isMine, isTrue);
+  });
+
+  test('keeps several photos in the order they were added', () async {
+    await post(photos: 3);
+    final saved = (await repository.posts()).single;
+
+    expect(saved.photos.map((p) => p.path), supabase.photos.toList());
+    expect(saved.photos, hasLength(3));
+  });
+
+  test('a post has at most 6 photos', () async {
+    await post(photos: 9);
+
+    expect(supabase.photos, hasLength(Post.maxPhotos));
+    expect((await repository.posts()).single.photos, hasLength(6));
+  });
+
+  test('a post with no photo has none', () async {
+    await post(photos: 0);
+
+    expect((await repository.posts()).single.photos, isEmpty);
+  });
+
+  test('removes the post and its photos if the photo rows fail', () async {
+    supabase.rejectPostImages = true;
+
+    await expectLater(post(photos: 2), throwsException);
+    expect(supabase.posts, isEmpty);
+    expect(supabase.photos, isEmpty);
+  });
+
+  test('a reply points at the comment it answers', () async {
+    await post();
+    await repository.addComment('post-0', author: 'Alex', text: 'Nice!');
+    await repository.addComment(
+      'post-0',
+      author: 'Sam',
+      text: 'Thanks!',
+      parentId: 'comment-0',
+    );
+
+    final comments = await repository.comments('post-0');
+    expect(comments.map((c) => c.parentId), [null, 'comment-0']);
+    expect(supabase.commentPushRequests, hasLength(2));
   });
 
   test('a reported post is hidden for the reporter only', () async {

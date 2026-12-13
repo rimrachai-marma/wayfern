@@ -4,6 +4,7 @@ import 'package:wayfern/data/services/service_providers.dart';
 import 'package:wayfern/domain/models/booking.dart';
 import 'package:wayfern/domain/models/listing.dart';
 import 'package:wayfern/domain/models/quote.dart';
+import 'package:wayfern/domain/use_cases/room_capacity.dart';
 
 final listingViewModelProvider = NotifierProvider.autoDispose
     .family<ListingViewModel, ListingBooking, Listing>(ListingViewModel.new);
@@ -28,6 +29,18 @@ class ListingBooking {
   final int rooms;
   final bool isSaving;
 
+  /// Rooms the guests need. Only hotels have rooms.
+  int get minRooms =>
+      listing.isHotel ? roomsNeeded(guests, listing.maxGuestsPerRoom) : 1;
+
+  /// The most guests the booking can hold.
+  int get guestLimit => listing.isHotel
+      ? [
+          ListingViewModel.maxGuests,
+          ListingViewModel.maxRooms * listing.maxGuestsPerRoom,
+        ].reduce((a, b) => a < b ? a : b)
+      : ListingViewModel.maxGuests;
+
   /// The last day. A package runs for several days; an activity is one day.
   DateTime get endDate => listing.isHotel
       ? checkOut
@@ -44,11 +57,12 @@ class ListingBooking {
     pricePerNight: listing.price,
     nights: nights,
     rooms: rooms,
-    discountPercent: 0,
+    discountPercent: listing.discount,
   );
 
-  double get total =>
-      listing.isHotel ? quote.total : (listing.price * guests).toDouble();
+  double get total => listing.isHotel
+      ? quote.total
+      : listing.price * guests * (100 - listing.discount) / 100;
 
   ListingBooking copyWith({
     DateTime? checkIn,
@@ -94,11 +108,21 @@ class ListingViewModel extends Notifier<ListingBooking> {
 
   void setDay(DateTime day) => state = state.copyWith(checkIn: day);
 
-  void setGuests(int value) =>
-      state = state.copyWith(guests: value.clamp(1, maxGuests));
+  /// More guests than the rooms hold adds rooms (hotels only).
+  void setGuests(int value) {
+    final guests = value.clamp(1, state.guestLimit);
+    final needed = listing.isHotel
+        ? roomsNeeded(guests, listing.maxGuestsPerRoom)
+        : 1;
+    state = state.copyWith(
+      guests: guests,
+      rooms: state.rooms < needed ? needed : state.rooms,
+    );
+  }
 
+  /// Never fewer rooms than the guests need.
   void setRooms(int value) =>
-      state = state.copyWith(rooms: value.clamp(1, maxRooms));
+      state = state.copyWith(rooms: value.clamp(state.minRooms, maxRooms));
 
   /// Returns false when the booking could not be saved.
   Future<bool> book() async {

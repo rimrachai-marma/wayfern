@@ -11,6 +11,8 @@ typedef ProfileState = ({
   String email,
   bool isGuest,
   int favoriteCount,
+  int tripCount,
+  int bookingCount,
 });
 
 class ProfileViewModel extends Notifier<ProfileState> {
@@ -22,6 +24,8 @@ class ProfileViewModel extends Notifier<ProfileState> {
       email: auth.account?.email ?? 'Not signed in',
       isGuest: auth.isGuest,
       favoriteCount: ref.watch(favoriteRepositoryProvider).length,
+      tripCount: ref.watch(tripRepositoryProvider).length,
+      bookingCount: ref.watch(bookingRepositoryProvider).length,
     );
   }
 

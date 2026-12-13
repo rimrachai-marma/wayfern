@@ -2,7 +2,7 @@ import 'package:wayfern/domain/models/destination.dart';
 
 enum SortBy { popularity, rating, price }
 
-/// Filters by text, category and budget, then sorts.
+/// Filters by text, category and budget (the price after offers), then sorts.
 List<Destination> searchDestinations(
   List<Destination> all, {
   String query = '',
@@ -15,14 +15,21 @@ List<Destination> searchDestinations(
     final text = '${d.name} ${d.city} ${d.country} ${d.category}';
     final matchesText = needle.isEmpty || text.toLowerCase().contains(needle);
     final matchesCategory = category == allCategory || d.category == category;
-    return matchesText && matchesCategory && d.price <= maxPrice;
+    // A budget needs a price: a place with no hotel listed is left out.
+    final matchesBudget =
+        maxPrice == double.infinity ||
+        (d.hasPrice && d.lowestPrice <= maxPrice);
+    return matchesText && matchesCategory && matchesBudget;
   }).toList();
 
   return results..sort(
     (a, b) => switch (sort) {
       SortBy.popularity => b.reviews.compareTo(a.reviews),
       SortBy.rating => b.rating.compareTo(a.rating),
-      SortBy.price => a.price.compareTo(b.price),
+      // Places with no price yet go last.
+      SortBy.price => (a.hasPrice ? a.lowestPrice : 1e9).compareTo(
+        b.hasPrice ? b.lowestPrice : 1e9,
+      ),
     },
   );
 }

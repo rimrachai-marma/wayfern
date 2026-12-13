@@ -53,8 +53,8 @@ void main() {
     expect(booking.isActivity, isFalse);
     expect(booking.rooms, 0);
     expect(booking.checkOut, booking.checkIn);
-    // Two people at $140.
-    expect(booking.total, 280);
+    // Two people at $140, less Phuket's 20% offer.
+    expect(booking.total, closeTo(224, 0.001));
   });
 
   testWidgets('books a package for several days', (tester) async {
@@ -66,7 +66,8 @@ void main() {
     expect(booking.rooms, 0);
     // Four days, so it ends three days after it starts.
     expect(booking.checkOut, DateTime(start.year, start.month, start.day + 3));
-    expect(booking.total, 840);
+    // Two people at $420, less Phuket's 20% offer.
+    expect(booking.total, closeTo(672, 0.001));
   });
 
   test('every destination has hotels and activities', () {
@@ -89,8 +90,8 @@ void main() {
     expect(booking.listingName, 'Andaman Cove Resort');
     expect(booking.isActivity, isFalse);
     expect(booking.rooms, 1);
-    // 3 nights at $120, plus 12%.
-    expect(booking.total, closeTo(403.2, 0.001));
+    // 3 nights at $120 is $360, less the hotel's 20% offer, plus 12% tax.
+    expect(booking.total, closeTo(322.56, 0.001));
   });
 
   testWidgets('books an activity per person', (tester) async {
@@ -98,7 +99,8 @@ void main() {
 
     expect(booking.listingName, 'Island hopping by boat');
     expect(booking.isActivity, isTrue);
-    expect(booking.total, 90);
+    // Two people at $45, less Phuket's 20% offer.
+    expect(booking.total, closeTo(72, 0.001));
   });
 
   test('still reads a booking saved before hotels and activities', () {

@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/ui/core/ui/category_chips.dart';
 import 'package:wayfern/ui/core/ui/destination_tile.dart';
 import 'package:wayfern/ui/core/ui/empty_state.dart';
+import 'package:wayfern/ui/location/widgets/location_sheet.dart';
+import 'package:wayfern/ui/location/widgets/set_location_prompt.dart';
 import 'package:wayfern/ui/section/view_models/section_viewmodel.dart';
 
 /// Every destination in one home screen section.
@@ -30,7 +34,14 @@ class SectionScreen extends ConsumerWidget {
               // Outside the list, so the gap stays while it scrolls.
               const SizedBox(height: 12),
               Expanded(
-                child: places.isEmpty
+                child: state.needsLocation
+                    ? Center(
+                        child: SetLocationPrompt(
+                          onPressed: () =>
+                              unawaited(showLocationPicker(context)),
+                        ),
+                      )
+                    : places.isEmpty
                     ? const EmptyState(
                         icon: Icons.travel_explore,
                         title: 'Nothing here yet',

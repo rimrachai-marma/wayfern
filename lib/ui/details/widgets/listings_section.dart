@@ -55,13 +55,31 @@ class ListingsSection extends ConsumerWidget {
               title: Text(listing.name),
               subtitle: Text(
                 listing.isPackage
-                    ? '★ ${listing.rating} · ${pluralize(listing.days, 'day')}'
-                    : '★ ${listing.rating}',
+                    ? '${pluralize(listing.days, 'day')} · ${listing.description}'
+                    : listing.description,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
               ),
-              trailing: Text(
-                '\$${listing.price}\n${listing.priceUnit}',
-                textAlign: TextAlign.end,
-                style: const TextStyle(fontSize: 13),
+              trailing: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    '\$${listing.price}\n${listing.priceUnit}',
+                    textAlign: TextAlign.end,
+                    style: const TextStyle(fontSize: 13),
+                  ),
+                  if (listing.discount > 0)
+                    Text(
+                      '${listing.discount}% off',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: context.colors.primary,
+                      ),
+                    ),
+                ],
               ),
               onTap: () => _open(context, listing),
             ),

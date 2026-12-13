@@ -6,12 +6,12 @@ import 'package:wayfern/domain/models/destination.dart';
 import 'package:wayfern/domain/use_cases/destination_sections.dart';
 import 'package:wayfern/routing/routes.dart';
 import 'package:wayfern/ui/auth/widgets/auth_screen.dart';
-import 'package:wayfern/ui/booking/widgets/booking_screen.dart';
 import 'package:wayfern/ui/bookings/widgets/bookings_screen.dart';
 import 'package:wayfern/ui/chat/widgets/chat_screen.dart';
 import 'package:wayfern/ui/community/widgets/community_screen.dart';
 import 'package:wayfern/ui/core/ui/empty_state.dart';
 import 'package:wayfern/ui/details/widgets/details_screen.dart';
+import 'package:wayfern/ui/details/widgets/reviews_screen.dart';
 import 'package:wayfern/ui/explore/widgets/explore_screen.dart';
 import 'package:wayfern/ui/home/widgets/home_screen.dart';
 import 'package:wayfern/ui/map/widgets/map_screen.dart';
@@ -131,7 +131,6 @@ GoRouter _createRouter(Ref ref, Listenable refresh) {
       GoRoute(
         path: Routes.destinationPath,
         builder: (_, state) => _forDestination(
-          ref,
           state,
           (destination) => DetailsScreen(destination: destination),
         ),
@@ -139,17 +138,15 @@ GoRouter _createRouter(Ref ref, Listenable refresh) {
           GoRoute(
             path: Routes.chatPath,
             builder: (_, state) => _forDestination(
-              ref,
               state,
               (destination) => ChatScreen(destination: destination),
             ),
           ),
           GoRoute(
-            path: Routes.bookingPath,
+            path: Routes.reviewsPath,
             builder: (_, state) => _forDestination(
-              ref,
               state,
-              (destination) => BookingScreen(destination: destination),
+              (destination) => ReviewsScreen(destination: destination),
             ),
           ),
         ],
@@ -165,15 +162,24 @@ StatefulShellBranch _branch(String path, Widget screen) {
   );
 }
 
+/// Watches the destination, so its rating follows new reviews while the
+/// screen is open.
 Widget _forDestination(
-  Ref ref,
   GoRouterState state,
   Widget Function(Destination destination) build,
 ) {
-  final destination = ref
-      .read(destinationRepositoryProvider)
-      .findById(state.pathParameters['id']!);
-  if (destination != null) return build(destination);
+  return Consumer(
+    builder: (context, ref, _) {
+      final destination = ref
+          .watch(destinationRepositoryProvider)
+          .findById(state.pathParameters['id']!);
+      if (destination != null) return build(destination);
+      return _notFound();
+    },
+  );
+}
+
+Widget _notFound() {
   return Scaffold(
     appBar: AppBar(),
     body: const EmptyState(

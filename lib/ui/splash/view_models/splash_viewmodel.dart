@@ -14,6 +14,11 @@ class SplashViewModel extends Notifier<void> {
   Future<void> load() => Future.wait([
     ref.read(authRepositoryProvider.notifier).restore(),
     ref.read(destinationRepositoryProvider).load(),
+    ref.read(countryRepositoryProvider).load(),
+    ref.read(categoryRepositoryProvider).load(),
+    ref.read(listingRepositoryProvider).load(),
+    ref.read(offerRepositoryProvider).load(),
+    ref.read(destinationImageRepositoryProvider).load(),
     Future<void>.delayed(minimumDuration),
   ]);
 }

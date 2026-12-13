@@ -41,28 +41,47 @@ class CommunityRepositorySupabase implements CommunityRepository {
   Future<void> createPost({
     required String author,
     required String text,
-    PickedPhoto? photo,
+    List<PickedPhoto> photos = const [],
   }) async {
-    // The photo goes to storage first; the post only keeps its path.
-    final path = photo == null ? null : await _supabase.uploadPhoto(photo);
+    // The photos go to storage first; the post only keeps their paths.
+    final paths = <String>[];
+    String? postId;
     try {
-      await _supabase.insertPost({
-        'author': author,
-        'body': text,
-        'image_path': path,
-      });
+      for (final photo in photos.take(Post.maxPhotos)) {
+        paths.add(await _supabase.uploadPhoto(photo));
+      }
+      postId = await _supabase.insertPost({'author': author, 'body': text});
+      if (paths.isNotEmpty) {
+        await _supabase.insertPostImages([
+          for (final (index, path) in paths.indexed)
+            {'post_id': postId, 'path': path, 'sort_order': index},
+        ]);
+      }
     } on Exception {
-      // Don't leave a photo behind that no post uses.
-      if (path != null) await _removePhoto(path);
+      // Don't leave a post without its photos, or photos no post uses.
+      if (postId != null) await _removePost(postId);
+      for (final path in paths) {
+        await _removePhoto(path);
+      }
       rethrow;
+    }
+  }
+
+  Future<void> _removePost(String id) async {
+    try {
+      await _supabase.deletePost(id);
+    } on Exception catch (error) {
+      debugPrint('Could not remove the half-saved post: $error');
     }
   }
 
   @override
   Future<void> deletePost(Post post) async {
     await _supabase.deletePost(post.id);
-    final path = post.imagePath;
-    if (path != null) await _removePhoto(path);
+    for (final photo in post.photos) {
+      final path = photo.path;
+      if (path != null) await _removePhoto(path);
+    }
   }
 
   @override
@@ -81,6 +100,7 @@ class CommunityRepositorySupabase implements CommunityRepository {
           author: row['author'] as String,
           text: row['body'] as String,
           date: DateTime.parse(row['created_at'] as String).toLocal(),
+          parentId: row['parent_id'] as String?,
           isMine: row['user_id'] == myId,
         ),
     ];
@@ -91,11 +111,13 @@ class CommunityRepositorySupabase implements CommunityRepository {
     String postId, {
     required String author,
     required String text,
+    String? parentId,
   }) async {
     final id = await _supabase.insertComment({
       'post_id': postId,
       'author': author,
       'body': text,
+      'parent_id': ?parentId,
     });
     // Not awaited: the comment is already saved, so the alert can follow.
     unawaited(_supabase.sendCommentPush(id));
@@ -117,14 +139,25 @@ class CommunityRepositorySupabase implements CommunityRepository {
   Post _post(Map<String, dynamic> row, String? myId) {
     final likes = row['post_likes'] as List<dynamic>;
     final counts = row['post_comments'] as List<dynamic>;
-    final path = row['image_path'] as String?;
+    final images = [...(row['post_images'] as List<dynamic>? ?? const [])]
+      ..sort(
+        (a, b) => ((a as Map)['sort_order'] as int).compareTo(
+          (b as Map)['sort_order'] as int,
+        ),
+      );
     return Post(
       id: row['id'] as String,
       author: row['author'] as String,
       text: row['body'] as String,
       date: DateTime.parse(row['created_at'] as String).toLocal(),
-      imagePath: path,
-      imageUrl: path == null ? null : _supabase.photoUrl(path),
+      photos: [
+        for (final image in images)
+          PostPhoto(
+            path: (image as Map)['path'] as String,
+            url: _supabase.photoUrl(image['path'] as String),
+            shape: PhotoShape.fromPath(image['path'] as String),
+          ),
+      ],
       likes: likes.length,
       liked: likes.any((like) => (like as Map)['user_id'] == myId),
       comments: counts.isEmpty ? 0 : (counts.first as Map)['count'] as int,
