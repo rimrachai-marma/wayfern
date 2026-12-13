@@ -8,6 +8,9 @@ import 'package:wayfern/domain/models/user_location.dart';
 class LocationRepositoryDevice extends LocationRepository {
   static const _key = 'manualLocation';
 
+  /// Shown when the position is known but not yet, or never, its name.
+  static const _unnamed = 'Your location';
+
   Future<bool>? _pending;
 
   /// Counts manual choices, so a slow device lookup can't overwrite a newer one.
@@ -62,14 +65,15 @@ class LocationRepositoryDevice extends LocationRepository {
     try {
       final at = await ref.read(locationServiceProvider).currentPosition();
       if (at == null) return false;
-      final here = UserLocation(
-        lat: at.lat,
-        lng: at.lng,
-        label: await _nameOf(at),
-      );
       found = true;
       if (choicesBefore != _choices) return true;
-      state = LocationState(location: here, isLocating: true);
+      // Nearby places can show already; the name may take a while.
+      UserLocation here(String label) =>
+          UserLocation(lat: at.lat, lng: at.lng, label: label);
+      state = LocationState(location: here(_unnamed), isLocating: true);
+      final label = await _nameOf(at);
+      if (choicesBefore != _choices) return true;
+      state = LocationState(location: here(label), isLocating: true);
       await _storage.remove(_key);
       return true;
     } on Exception catch (error) {
@@ -91,10 +95,10 @@ class LocationRepositoryDevice extends LocationRepository {
   Future<String> _nameOf(Coordinates at) async {
     try {
       final name = await ref.read(geocodingServiceProvider).placeName(at);
-      return name ?? 'Your location';
+      return name ?? _unnamed;
     } on Exception catch (error) {
       debugPrint('Could not name the location: $error');
-      return 'Your location';
+      return _unnamed;
     }
   }
 

@@ -11,6 +11,14 @@ import 'package:wayfern/domain/models/user_location.dart';
 class GeocodingService {
   const GeocodingService();
 
+  /// Names the app to the server, which its usage policy requires. It refuses
+  /// vague names with "403", so phones got no results. (A browser ignores this
+  /// and sends its own.)
+  static const headers = {'User-Agent': 'WayfernTravelApp/1.0'};
+
+  /// Long, because a slow mobile connection still gets there.
+  static const _timeout = Duration(seconds: 20);
+
   Future<String?> placeName(Coordinates at) async {
     final uri = Uri.https('nominatim.openstreetmap.org', '/reverse', {
       'format': 'jsonv2',
@@ -20,9 +28,7 @@ class GeocodingService {
       'zoom': '10',
       'accept-language': 'en',
     });
-    final response = await http
-        .get(uri, headers: {'User-Agent': 'Wayfern'})
-        .timeout(const Duration(seconds: 8));
+    final response = await http.get(uri, headers: headers).timeout(_timeout);
     if (response.statusCode != 200) return null;
     return parsePlaceName(jsonDecode(utf8.decode(response.bodyBytes)));
   }
@@ -37,9 +43,7 @@ class GeocodingService {
       'limit': '6',
       'accept-language': 'en',
     });
-    final response = await http
-        .get(uri, headers: {'User-Agent': 'Wayfern'})
-        .timeout(const Duration(seconds: 8));
+    final response = await http.get(uri, headers: headers).timeout(_timeout);
     if (response.statusCode != 200) {
       throw http.ClientException('Search failed: ${response.statusCode}', uri);
     }

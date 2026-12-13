@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,8 +10,10 @@ import 'package:wayfern/routing/routes.dart';
 import 'package:wayfern/ui/core/ui/category_chips.dart';
 import 'package:wayfern/ui/core/ui/destination_tile.dart';
 import 'package:wayfern/ui/core/ui/map_layers.dart';
+import 'package:wayfern/ui/location/widgets/location_sheet.dart';
 import 'package:wayfern/ui/map/view_models/map_viewmodel.dart';
 import 'package:wayfern/ui/map/widgets/map_pin.dart';
+import 'package:wayfern/ui/map/widgets/my_location_dot.dart';
 
 class MapScreen extends ConsumerStatefulWidget {
   const MapScreen({super.key});
@@ -44,6 +48,16 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     _centerOnSelected();
   }
 
+  /// Without a location yet, asks for one instead.
+  void _goToMe() {
+    final me = ref.read(mapUserLocationProvider);
+    if (me == null) {
+      unawaited(showLocationPicker(context, locationIsOff: true));
+    } else {
+      _map.move(LatLng(me.lat, me.lng), 11);
+    }
+  }
+
   Marker _marker(Destination destination, {required bool active}) => Marker(
     point: LatLng(destination.lat, destination.lng),
     width: 130,
@@ -62,6 +76,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
         builder: (context, ref, _) {
           final state = ref.watch(mapViewModelProvider);
           final selected = state.selected;
+          final me = ref.watch(mapUserLocationProvider);
           return Stack(
             children: [
               FlutterMap(
@@ -78,6 +93,14 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                         if (d.id != selected?.id) _marker(d, active: false),
                       // Drawn last so the selected pin stays on top.
                       if (selected != null) _marker(selected, active: true),
+                      if (me != null)
+                        Marker(
+                          point: LatLng(me.lat, me.lng),
+                          width: 36,
+                          height: 36,
+                          // Taps go through to a pin underneath.
+                          child: const IgnorePointer(child: MyLocationDot()),
+                        ),
                     ],
                   ),
                   const MapCredit(alignment: Alignment.centerRight),
@@ -102,6 +125,18 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                       onSelected: (value) => _filter(category: value),
                     ),
                     const Spacer(),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                        child: FloatingActionButton.small(
+                          heroTag: 'myLocation',
+                          tooltip: 'My location',
+                          onPressed: _goToMe,
+                          child: const Icon(Icons.my_location),
+                        ),
+                      ),
+                    ),
                     if (selected != null)
                       Padding(
                         padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),

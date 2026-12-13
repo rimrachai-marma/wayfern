@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wayfern/data/repositories/repository_providers.dart';
 import 'package:wayfern/domain/models/destination.dart';
+import 'package:wayfern/domain/models/user_location.dart';
 import 'package:wayfern/domain/use_cases/search_destinations.dart';
 
 final mapViewModelProvider =
@@ -63,3 +64,8 @@ class MapViewModel extends Notifier<MapViewState> {
         category: category,
       );
 }
+
+/// Where the user is, to mark on the map. Null if not known.
+final mapUserLocationProvider = Provider<UserLocation?>(
+  (ref) => ref.watch(locationRepositoryProvider.select((s) => s.location)),
+);

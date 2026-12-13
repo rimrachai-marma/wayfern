@@ -4,6 +4,7 @@ import 'package:wayfern/data/services/connectivity_service.dart';
 import 'package:wayfern/data/services/geocoding_service.dart';
 import 'package:wayfern/data/services/local_storage_service.dart';
 import 'package:wayfern/data/services/location_service.dart';
+import 'package:wayfern/data/services/map_service.dart';
 import 'package:wayfern/data/services/photo_picker_service.dart';
 import 'package:wayfern/data/services/push_registration.dart';
 import 'package:wayfern/data/services/push_service.dart';
@@ -21,6 +22,8 @@ final supabaseServiceProvider = Provider<SupabaseService?>((_) => null);
 final locationServiceProvider = Provider<LocationService>(
   (_) => const LocationService(),
 );
+
+final mapServiceProvider = Provider<MapService>((_) => const MapService());
 
 final geocodingServiceProvider = Provider<GeocodingService>(
   (_) => const GeocodingService(),
