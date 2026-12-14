@@ -8,7 +8,7 @@ in the browser. It starts in demo mode with no setup, and can use
 [Supabase](https://supabase.com) for accounts, a community feed, chat and
 private messages.
 
-**[Download the Android APK](https://github.com/rimrachai-marma/wayfern/raw/main/wayfern.apk)**
+**[Download the Android APK](https://github.com/rimrachai-marma/wayfern/releases/latest/download/wayfern.apk)**
 (about 60 MB). Your phone will ask you to allow installing apps from outside the
 Play Store. This build uses the project's own Supabase backend, so anything you
 post there is stored online and seen by other users.
@@ -113,6 +113,11 @@ Add `--dart-define-from-file=supabase.env.json` to the command (see
 [Connect Supabase](#connect-supabase-optional)) to build with your backend. The
 file appears at `build/app/outputs/flutter-apk/app-release.apk`. Android builds
 have been tried on a real phone. iOS has not been tested.
+
+To publish a new version, create a
+[release](https://github.com/rimrachai-marma/wayfern/releases/new) with a new tag
+and attach the file as `wayfern.apk`, so the download link above finds it. APKs
+are not kept in the repository.
 
 ## Connect Supabase (optional)
 

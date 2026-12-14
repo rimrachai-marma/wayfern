@@ -49,3 +49,6 @@ app.*.map.json
 
 # Local Supabase settings
 supabase.env.json
+
+# APKs are attached to GitHub releases instead.
+*.apk
