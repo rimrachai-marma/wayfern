@@ -226,6 +226,58 @@ create policy "Remove photos from own posts" on public.post_images
     where p.id = post_id and p.user_id = (select auth.uid())
   ));
 
+-- Changes a post's text and photos in one step, so it is never left half
+-- edited. photo_paths is every photo the post should have, in order: ones it
+-- already has, or new uploads from the author's own folder.
+create or replace function public.edit_post(
+  edited_post uuid,
+  new_body text,
+  photo_paths text[]
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  old_paths text[];
+begin
+  -- Locks the post, so two edits cannot mix.
+  perform 1 from public.posts
+  where id = edited_post and user_id = (select auth.uid())
+  for update;
+  if not found then
+    raise exception 'The post was not changed';
+  end if;
+
+  select coalesce(array_agg(path order by sort_order), '{}') into old_paths
+  from public.post_images where post_id = edited_post;
+
+  if exists (
+    select 1 from unnest(photo_paths) as new_path
+    where new_path <> all (old_paths)
+      and new_path not like (select auth.uid())::text || '/%'
+  ) then
+    raise exception 'Not your photo';
+  end if;
+
+  update public.posts set body = new_body where id = edited_post;
+
+  if photo_paths is distinct from old_paths then
+    delete from public.post_images where post_id = edited_post;
+    insert into public.post_images (post_id, path, sort_order)
+    select edited_post, t.path, t.position - 1
+    from unnest(photo_paths) with ordinality as t (path, position);
+    update public.posts set edited_at = now() where id = edited_post;
+  end if;
+end;
+$$;
+
+revoke execute on function public.edit_post(uuid, text, text[])
+  from public, anon;
+grant execute on function public.edit_post(uuid, text, text[])
+  to authenticated;
+
 -- Replies -------------------------------------------------------------------
 
 alter table public.post_comments

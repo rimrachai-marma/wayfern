@@ -113,6 +113,7 @@ class Post {
 
   Post copyWith({
     String? text,
+    List<PostPhoto>? photos,
     int? likes,
     int? comments,
     bool? liked,
@@ -122,7 +123,7 @@ class Post {
     author: author,
     text: text ?? this.text,
     date: date,
-    photos: photos,
+    photos: photos ?? this.photos,
     likes: likes ?? this.likes,
     comments: comments ?? this.comments,
     liked: liked ?? this.liked,

@@ -98,13 +98,28 @@ class CommunityViewModel extends AsyncNotifier<PostPage> {
     );
   }
 
-  /// Changes the text of an own post, where it is in the feed. Returns false
-  /// when it could not be saved.
-  Future<bool> editText(Post post, String text) async {
+  /// Changes an own post, where it is in the feed: its text, and its photos,
+  /// which become [keptPhotos] followed by [newPhotos]. Returns false when it
+  /// could not be saved.
+  Future<bool> edit(
+    Post post, {
+    required String text,
+    required List<PostPhoto> keptPhotos,
+    List<PickedPhoto> newPhotos = const [],
+  }) async {
     final changed = text.trim();
-    if (changed.isEmpty || changed == post.text) return true;
+    final samePhotos =
+        newPhotos.isEmpty && keptPhotos.length == post.photos.length;
+    if (changed.isEmpty || (changed == post.text && samePhotos)) return true;
     try {
-      await ref.read(communityRepositoryProvider).editPost(post, text: changed);
+      await ref
+          .read(communityRepositoryProvider)
+          .editPost(
+            post,
+            text: changed,
+            keptPhotos: keptPhotos,
+            newPhotos: newPhotos,
+          );
     } on Exception {
       return false;
     }
@@ -112,9 +127,13 @@ class CommunityViewModel extends AsyncNotifier<PostPage> {
     // The post as it is now: a like may have changed it meanwhile.
     for (final current in state.value?.posts ?? const <Post>[]) {
       if (current.id == post.id) {
-        _replace(current.copyWith(text: changed, isEdited: true));
+        _replace(
+          current.copyWith(text: changed, photos: keptPhotos, isEdited: true),
+        );
       }
     }
+    // New photos get their addresses from the server.
+    if (newPhotos.isNotEmpty) await reload();
     return true;
   }
 

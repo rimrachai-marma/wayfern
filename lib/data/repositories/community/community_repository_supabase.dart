@@ -88,8 +88,32 @@ class CommunityRepositorySupabase implements CommunityRepository {
   }
 
   @override
-  Future<void> editPost(Post post, {required String text}) =>
-      _supabase.updatePost(post.id, text);
+  Future<void> editPost(
+    Post post, {
+    required String text,
+    required List<PostPhoto> keptPhotos,
+    List<PickedPhoto> newPhotos = const [],
+  }) async {
+    final kept = [for (final photo in keptPhotos) ?photo.path];
+    final added = <String>[];
+    try {
+      for (final photo in newPhotos.take(Post.maxPhotos - kept.length)) {
+        added.add(await _supabase.uploadPhoto(photo));
+      }
+      await _supabase.editPost(post.id, text, [...kept, ...added]);
+    } on Exception {
+      // The post is as it was, so the new files are not used.
+      for (final path in added) {
+        await _removePhoto(path);
+      }
+      rethrow;
+    }
+    // Only now is it safe to delete the files of the removed photos.
+    for (final photo in post.photos) {
+      final path = photo.path;
+      if (path != null && !kept.contains(path)) await _removePhoto(path);
+    }
+  }
 
   @override
   Future<void> deletePost(Post post) async {

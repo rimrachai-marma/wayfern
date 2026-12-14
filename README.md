@@ -57,7 +57,7 @@ such as the community feed and the map, have changed since they were taken.
 **Community and chat**
 
 - Community feed with up to 6 photos on a post (cropped square or portrait),
-  likes, nested comment replies, a report button and editing your own post's text; it loads 20 posts at a time,
+  likes, nested comment replies, a report button and editing your own post's text and photos; it loads 20 posts at a time,
   with "Load more" for older ones
 - Destination chat rooms load 50 messages at a time, with "Load older messages"
 - Search runs in the database, 20 places at a time, and uses the copy on the

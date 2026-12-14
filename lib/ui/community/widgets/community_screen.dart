@@ -40,7 +40,7 @@ class CommunityScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Community')),
       floatingActionButton: canPost
           ? FloatingActionButton.extended(
-              onPressed: () => unawaited(showNewPostSheet(context)),
+              onPressed: () => unawaited(showPostSheet(context)),
               icon: const Icon(Icons.add),
               label: const Text('New post'),
             )

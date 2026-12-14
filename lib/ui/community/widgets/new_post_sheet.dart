@@ -3,26 +3,36 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/domain/models/post.dart';
 import 'package:wayfern/ui/community/view_models/community_viewmodel.dart';
 import 'package:wayfern/ui/community/widgets/crop_screen.dart';
+import 'package:wayfern/ui/core/ui/photo.dart';
 
-Future<void> showNewPostSheet(BuildContext context) {
+/// Writes a new post, or changes [editing].
+Future<void> showPostSheet(BuildContext context, {Post? editing}) {
   return showModalBottomSheet<void>(
     context: context,
     useRootNavigator: true,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (_) => const _NewPostSheet(),
+    builder: (_) => _PostSheet(editing),
   );
 }
 
-class _NewPostSheet extends ConsumerStatefulWidget {
-  const _NewPostSheet();
+class _PostSheet extends ConsumerStatefulWidget {
+  const _PostSheet(this.editing);
+
+  /// Null for a new post.
+  final Post? editing;
 
   @override
-  ConsumerState<_NewPostSheet> createState() => _NewPostSheetState();
+  ConsumerState<_PostSheet> createState() => _PostSheetState();
 }
 
-class _NewPostSheetState extends ConsumerState<_NewPostSheet> {
-  final _text = TextEditingController();
+class _PostSheetState extends ConsumerState<_PostSheet> {
+  late final _text = TextEditingController(text: widget.editing?.text);
+
+  /// The photos the post already has that are staying.
+  late final _kept = [...?widget.editing?.photos];
+
+  /// The photos being added.
   final _photos = <PickedPhoto>[];
   bool _sending = false;
   String? _error;
@@ -34,7 +44,7 @@ class _NewPostSheetState extends ConsumerState<_NewPostSheet> {
   }
 
   Future<void> _pickPhotos() async {
-    final room = Post.maxPhotos - _photos.length;
+    final room = Post.maxPhotos - _count;
     if (room <= 0) return;
     try {
       final picked = await ref
@@ -45,7 +55,7 @@ class _NewPostSheetState extends ConsumerState<_NewPostSheet> {
       final cropped = await showCropScreen(
         context,
         picked.take(room).toList(),
-        shape: _photos.isEmpty ? null : _photos.first.shape,
+        shape: _shape,
       );
       if (cropped == null || !mounted) return;
       setState(() {
@@ -57,15 +67,73 @@ class _NewPostSheetState extends ConsumerState<_NewPostSheet> {
     }
   }
 
+  int get _count => _kept.length + _photos.length;
+
+  /// The shape all photos of the post share. Null while there are none, and
+  /// for photos from before cropping.
+  PhotoShape? get _shape =>
+      _kept.isNotEmpty ? _kept.first.shape : _photos.firstOrNull?.shape;
+
+  Widget _thumbnail(int index) {
+    final height = 96 / (_shape?.aspectRatio ?? 4 / 3);
+    final isKept = index < _kept.length;
+    final bytes = isKept
+        ? _kept[index].bytes
+        : _photos[index - _kept.length].bytes;
+    return Stack(
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: bytes != null
+              ? Image.memory(
+                  bytes,
+                  width: 96,
+                  height: height,
+                  fit: BoxFit.cover,
+                )
+              : SizedBox(
+                  width: 96,
+                  height: height,
+                  child: Photo(_kept[index].url!),
+                ),
+        ),
+        Positioned(
+          top: 2,
+          right: 2,
+          child: IconButton.filledTonal(
+            tooltip: 'Remove photo ${index + 1}',
+            iconSize: 16,
+            visualDensity: VisualDensity.compact,
+            icon: const Icon(Icons.close),
+            onPressed: _sending
+                ? null
+                : () => setState(
+                    () => isKept
+                        ? _kept.removeAt(index)
+                        : _photos.removeAt(index - _kept.length),
+                  ),
+          ),
+        ),
+      ],
+    );
+  }
+
   /// The sheet stays open if sending fails, so nothing typed is lost.
   Future<void> _post() async {
     setState(() {
       _sending = true;
       _error = null;
     });
-    final sent = await ref
-        .read(communityViewModelProvider.notifier)
-        .create(_text.text, List.of(_photos));
+    final viewModel = ref.read(communityViewModelProvider.notifier);
+    final editing = widget.editing;
+    final sent = editing == null
+        ? await viewModel.create(_text.text, List.of(_photos))
+        : await viewModel.edit(
+            editing,
+            text: _text.text,
+            keptPhotos: List.of(_kept),
+            newPhotos: List.of(_photos),
+          );
     if (!mounted) return;
     if (sent) {
       Navigator.pop(context);
@@ -73,7 +141,9 @@ class _NewPostSheetState extends ConsumerState<_NewPostSheet> {
     }
     setState(() {
       _sending = false;
-      _error = 'Could not post. Check your internet and try again.';
+      _error = widget.editing == null
+          ? 'Could not post. Check your internet and try again.'
+          : 'Could not save. Check your internet and try again.';
     });
   }
 
@@ -105,50 +175,26 @@ class _NewPostSheetState extends ConsumerState<_NewPostSheet> {
             ),
             onChanged: (_) => setState(() {}),
           ),
-          if (_photos.isNotEmpty)
+          if (_count > 0)
             SizedBox(
-              height: 96 / _photos.first.shape!.aspectRatio,
+              height: 96 / (_shape?.aspectRatio ?? 4 / 3),
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
-                itemCount: _photos.length,
+                itemCount: _count,
                 separatorBuilder: (_, _) => const SizedBox(width: 8),
-                itemBuilder: (context, index) => Stack(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Image.memory(
-                        _photos[index].bytes,
-                        width: 96,
-                        height: 96 / _photos.first.shape!.aspectRatio,
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                    Positioned(
-                      top: 2,
-                      right: 2,
-                      child: IconButton.filledTonal(
-                        tooltip: 'Remove photo ${index + 1}',
-                        iconSize: 16,
-                        visualDensity: VisualDensity.compact,
-                        icon: const Icon(Icons.close),
-                        onPressed: () =>
-                            setState(() => _photos.removeAt(index)),
-                      ),
-                    ),
-                  ],
-                ),
+                itemBuilder: (_, index) => _thumbnail(index),
               ),
             ),
-          if (_photos.length < Post.maxPhotos)
+          if (_count < Post.maxPhotos)
             Padding(
-              padding: EdgeInsets.only(top: _photos.isEmpty ? 0 : 8),
+              padding: EdgeInsets.only(top: _count == 0 ? 0 : 8),
               child: OutlinedButton.icon(
                 onPressed: _pickPhotos,
                 icon: const Icon(Icons.add_photo_alternate_outlined),
                 label: Text(
-                  _photos.isEmpty
+                  _count == 0
                       ? 'Add photos'
-                      : 'Add more (${_photos.length}/${Post.maxPhotos})',
+                      : 'Add more ($_count/${Post.maxPhotos})',
                 ),
               ),
             ),
@@ -163,7 +209,11 @@ class _NewPostSheetState extends ConsumerState<_NewPostSheet> {
             ),
           FilledButton(
             onPressed: _text.text.trim().isEmpty || _sending ? null : _post,
-            child: Text(_sending ? 'Posting…' : 'Post'),
+            child: Text(
+              widget.editing == null
+                  ? (_sending ? 'Posting…' : 'Post')
+                  : (_sending ? 'Saving…' : 'Save'),
+            ),
           ),
         ],
       ),

@@ -1,8 +1,11 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/config/dependencies.dart';
 import 'package:wayfern/data/repositories/repository_providers.dart';
+import 'package:wayfern/domain/models/post.dart';
 import 'package:wayfern/ui/community/widgets/community_screen.dart';
 
 import '../../../testing/fakes/fake_local_storage_service.dart';
@@ -124,5 +127,50 @@ void main() {
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
     expect(find.text('First day in Nara'), findsNothing);
+  });
+
+  testWidgets('remove a photo while editing', (tester) async {
+    tester.view.physicalSize = const Size(500, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final container = ProviderContainer(
+      overrides: createOverrides(storage: FakeLocalStorageService()),
+    );
+    addTearDown(container.dispose);
+    // A real one-pixel picture, so it can be drawn.
+    final picture = PickedPhoto(
+      bytes: base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk'
+        'YPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+      ),
+      contentType: 'image/png',
+      shape: PhotoShape.square,
+    );
+    await container
+        .read(communityRepositoryProvider)
+        .createPost(
+          author: 'Sam',
+          text: 'Two photos',
+          photos: [picture, picture],
+        );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: CommunityScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Edit post'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add more (2/6)'), findsOneWidget);
+    await tester.tap(find.byTooltip('Remove photo 1'));
+    await tester.pump();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    final page = await container.read(communityRepositoryProvider).posts();
+    expect(page.posts.first.photos, hasLength(1));
+    expect(find.textContaining('Edited'), findsOneWidget);
   });
 }

@@ -341,13 +341,17 @@ class FakeSupabaseService extends Fake implements SupabaseService {
   }
 
   @override
-  Future<void> updatePost(String id, String body) async {
+  Future<void> editPost(String id, String body, List<String> paths) async {
     _checkOnline();
     final row = posts.firstWhere(
       (row) => row['id'] == id && row['user_id'] == _user?.id,
       orElse: () => throw Exception('The post was not changed'),
     );
     row['body'] = body;
+    row['post_images'] = <Map<String, dynamic>>[
+      for (final (index, path) in paths.indexed)
+        {'path': path, 'sort_order': index},
+    ];
     row['edited_at'] = '2026-12-12T10:00:00Z';
   }
 

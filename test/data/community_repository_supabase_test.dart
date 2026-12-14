@@ -111,21 +111,51 @@ void main() {
     expect(supabase.photos, isEmpty);
   });
 
-  test('only the author can change the text of a post', () async {
+  test('only the author can change a post', () async {
     await post();
     final saved = (await repository.posts()).posts.single;
     expect(saved.isEdited, isFalse);
 
-    await repository.editPost(saved, text: 'Hello again');
+    await repository.editPost(
+      saved,
+      text: 'Hello again',
+      keptPhotos: saved.photos,
+    );
     final edited = (await repository.posts()).posts.single;
     expect((edited.text, edited.isEdited), ('Hello again', true));
     expect(edited.photos, hasLength(1));
 
     await supabase.signIn('alex@example.com', 'secret123');
     await expectLater(
-      repository.editPost(edited, text: 'Not mine'),
+      repository.editPost(
+        edited,
+        text: 'Not mine',
+        keptPhotos: const [],
+        newPhotos: [photo],
+      ),
       throwsException,
     );
+    // The upload for the refused change is gone, the post's photo is not.
+    expect(supabase.photos, {edited.photos.single.path});
+  });
+
+  test('photos can be removed and added while editing', () async {
+    await post(photos: 2);
+    final saved = (await repository.posts()).posts.single;
+    final [first, second] = saved.photos;
+
+    await repository.editPost(
+      saved,
+      text: saved.text,
+      keptPhotos: [second],
+      newPhotos: [photo],
+    );
+    final edited = (await repository.posts()).posts.single;
+
+    expect(edited.photos, hasLength(2));
+    expect(edited.photos.first.path, second.path);
+    expect(supabase.photos, {for (final p in edited.photos) p.path});
+    expect(supabase.photos, isNot(contains(first.path)));
   });
 
   test('a reply points at the comment it answers', () async {

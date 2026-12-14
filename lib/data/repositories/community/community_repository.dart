@@ -16,8 +16,14 @@ abstract class CommunityRepository {
     List<PickedPhoto> photos = const [],
   });
 
-  /// Changes the text of the user's own post. The photos stay.
-  Future<void> editPost(Post post, {required String text});
+  /// Changes the user's own post. Its photos become [keptPhotos], taken from
+  /// the ones it has, followed by [newPhotos].
+  Future<void> editPost(
+    Post post, {
+    required String text,
+    required List<PostPhoto> keptPhotos,
+    List<PickedPhoto> newPhotos = const [],
+  });
 
   Future<void> deletePost(Post post);
 

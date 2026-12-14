@@ -103,10 +103,23 @@ class CommunityRepositoryLocal implements CommunityRepository {
   }
 
   @override
-  Future<void> editPost(Post post, {required String text}) async {
+  Future<void> editPost(
+    Post post, {
+    required String text,
+    required List<PostPhoto> keptPhotos,
+    List<PickedPhoto> newPhotos = const [],
+  }) async {
     final i = _posts.indexWhere((p) => p.id == post.id);
-    if (i < 0 || _posts[i].text == text) return;
-    _posts[i] = _posts[i].copyWith(text: text, isEdited: true);
+    if (i < 0) return;
+    _posts[i] = _posts[i].copyWith(
+      text: text,
+      photos: [
+        ...keptPhotos,
+        for (final photo in newPhotos.take(Post.maxPhotos - keptPhotos.length))
+          PostPhoto(bytes: photo.bytes, shape: photo.shape),
+      ],
+      isEdited: true,
+    );
   }
 
   @override
