@@ -3,10 +3,12 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/data/repositories/repository_providers.dart';
 import 'package:wayfern/domain/models/direct_message.dart';
+import 'package:wayfern/domain/models/live_state.dart';
 import 'package:wayfern/routing/routes.dart';
 import 'package:wayfern/ui/community/view_models/community_viewmodel.dart';
 import 'package:wayfern/ui/core/themes/theme_context.dart';
 import 'package:wayfern/ui/core/ui/empty_state.dart';
+import 'package:wayfern/ui/live/view_models/live_viewmodel.dart';
 import 'package:wayfern/ui/messages/view_models/messages_viewmodel.dart';
 
 /// The inbox: one line for each person the user has talked to.
@@ -70,13 +72,40 @@ class _ConversationTile extends ConsumerWidget {
     final last = conversation.last;
     final unread = ref.watch(messageReadRepositoryProvider).isUnread(last);
     final emphasis = unread ? FontWeight.w700 : null;
+    final online = ref.watch(
+      liveViewModelProvider(LiveTopics.online)
+          .select((live) => live.online.contains(conversation.partnerId)),
+    );
     return ListTile(
-      leading: CircleAvatar(
-        backgroundColor: context.colors.primary,
-        child: Text(
-          conversation.partnerName.characters.first.toUpperCase(),
-          style: TextStyle(color: context.colors.onPrimary),
-        ),
+      // A green dot on the avatar while they have the app open.
+      leading: Stack(
+        children: [
+          CircleAvatar(
+            backgroundColor: context.colors.primary,
+            child: Text(
+              conversation.partnerName.characters.first.toUpperCase(),
+              style: TextStyle(color: context.colors.onPrimary),
+            ),
+          ),
+          if (online)
+            Positioned(
+              right: 0,
+              bottom: 0,
+              child: Semantics(
+                label: 'Online',
+                child: Container(
+                  width: 12,
+                  height: 12,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF22C55E),
+                    shape: BoxShape.circle,
+                    // Sets the dot apart from the avatar.
+                    border: Border.all(color: context.colors.surface, width: 2),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
       title: Text(
         conversation.partnerName,

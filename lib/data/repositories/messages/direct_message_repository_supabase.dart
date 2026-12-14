@@ -30,6 +30,8 @@ class DirectMessageRepositorySupabase implements DirectMessageRepository {
               text: row['body'] as String,
               date: DateTime.parse(row['created_at'] as String).toLocal(),
               isMine: mine,
+              isDelivered: row['delivered_at'] != null,
+              isSeen: row['read_at'] != null,
               imagePath: row['image_path'] as String?,
             );
           }(),
@@ -66,6 +68,13 @@ class DirectMessageRepositorySupabase implements DirectMessageRepository {
     // Not awaited: the message is already sent, so the alert can follow.
     unawaited(_supabase.sendPush(id));
   }
+
+  @override
+  Future<void> markDelivered() => _supabase.markMessagesDelivered();
+
+  @override
+  Future<void> markSeen(String partnerId) =>
+      _supabase.markMessagesSeen(partnerId);
 
   @override
   Future<String> photoUrl(String imagePath) =>

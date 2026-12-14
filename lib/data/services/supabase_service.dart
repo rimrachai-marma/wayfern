@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:wayfern/config/environment.dart';
 import 'package:wayfern/data/services/destination_row.dart';
+import 'package:wayfern/data/services/live_channel.dart';
 import 'package:wayfern/domain/models/post.dart';
 
 /// Thin wrapper around the Supabase client.
@@ -276,6 +279,29 @@ class SupabaseService {
       .update({'deleted': true, 'body': 'deleted'})
       .eq('id', id);
 
+  /// Tells the server that every message sent to the user has arrived.
+  Future<void> markMessagesDelivered() =>
+      _client.rpc<void>('mark_messages_delivered');
+
+  /// Tells the server the user has opened their conversation with [partnerId].
+  Future<void> markMessagesSeen(String partnerId) =>
+      _client.rpc<void>('mark_messages_seen', params: {'partner': partnerId});
+
+  /// Joins a private Realtime channel: "presence" for who is there, and
+  /// "broadcast" for typing. Neither is stored in the database.
+  LiveChannel openLiveChannel(
+    String topic, {
+    required String userId,
+    required void Function(Set<String> ids) onOnline,
+    required void Function(Map<String, dynamic> event) onTyping,
+  }) => _RealtimeLiveChannel(
+    _client,
+    topic,
+    userId: userId,
+    onOnline: onOnline,
+    onTyping: onTyping,
+  );
+
   /// Every private message the user sent or received, newest first, sent again
   /// whenever one arrives. The server only returns the user's own messages.
   Stream<List<Map<String, dynamic>>> watchDirectMessages() => _client
@@ -336,4 +362,56 @@ class SupabaseService {
   /// Row level security means this can only remove the user's own review.
   Future<void> deleteReview(String destinationId) =>
       _client.from('reviews').delete().eq('destination_id', destinationId);
+}
+
+class _RealtimeLiveChannel implements LiveChannel {
+  _RealtimeLiveChannel(
+    this._client,
+    String topic, {
+    required String userId,
+    required void Function(Set<String> ids) onOnline,
+    required void Function(Map<String, dynamic> event) onTyping,
+  }) {
+    _channel = _client.channel(
+      topic,
+      opts: RealtimeChannelConfig(private: true, key: userId),
+    );
+    _channel
+        .onPresenceSync(
+          (_) => onOnline({for (final s in _channel.presenceState()) s.key}),
+        )
+        .onBroadcast(
+          event: 'typing',
+          callback: (message) => onTyping(
+            Map<String, dynamic>.from(message['payload'] as Map? ?? message),
+          ),
+        )
+        .subscribe((status, error) {
+          _joined = status == RealtimeSubscribeStatus.subscribed;
+          // Runs again after a lost connection comes back.
+          if (_joined && _online) unawaited(_channel.track({}));
+          if (error != null) debugPrint('Live channel $topic: $error');
+        });
+  }
+
+  final SupabaseClient _client;
+  late final RealtimeChannel _channel;
+  bool _joined = false;
+  bool _online = true;
+
+  @override
+  void setOnline(bool online) {
+    _online = online;
+    if (!_joined) return;
+    unawaited(online ? _channel.track({}) : _channel.untrack());
+  }
+
+  @override
+  void sendTyping(Map<String, dynamic> event) {
+    if (!_joined) return;
+    unawaited(_channel.sendBroadcastMessage(event: 'typing', payload: event));
+  }
+
+  @override
+  Future<void> close() => _client.removeChannel(_channel);
 }

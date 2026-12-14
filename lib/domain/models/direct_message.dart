@@ -9,6 +9,8 @@ class DirectMessage {
     required this.text,
     required this.date,
     this.isMine = false,
+    this.isDelivered = false,
+    this.isSeen = false,
     this.imagePath,
     this.imageBytes,
   });
@@ -23,6 +25,12 @@ class DirectMessage {
   final String text;
   final DateTime date;
   final bool isMine;
+
+  /// Whether the other person's app has received it.
+  final bool isDelivered;
+
+  /// Whether the other person has opened the conversation since it arrived.
+  final bool isSeen;
 
   /// Where the photo is in storage, if the message has one.
   final String? imagePath;

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wayfern/data/repositories/repository_providers.dart';
 import 'package:wayfern/data/services/service_providers.dart';
@@ -49,6 +50,20 @@ class MessagesViewModel extends StreamNotifier<List<DirectMessage>> {
     await ref
         .read(messageReadRepositoryProvider.notifier)
         .markRead(partnerId, newest);
+  }
+
+  /// Lets the sender know their messages were seen. Call it only while the
+  /// conversation is in front of the user.
+  Future<void> markSeen(String partnerId) async {
+    final unseen = (state.value ?? const <DirectMessage>[]).any(
+      (m) => m.partnerId == partnerId && !m.isMine && !m.isSeen,
+    );
+    if (!unseen) return;
+    try {
+      await ref.read(directMessageRepositoryProvider).markSeen(partnerId);
+    } on Exception catch (error) {
+      debugPrint('Could not mark messages seen: $error');
+    }
   }
 
   /// Lets the user choose a photo. Null if they back out.

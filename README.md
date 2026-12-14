@@ -108,6 +108,9 @@ valid email can log in.
    for private one-to-one messages, then
    [`supabase/message_photos.sql`](supabase/message_photos.sql) to let them
    carry photos (kept in a private storage bucket). Run
+   [`supabase/live_chat.sql`](supabase/live_chat.sql) for online status, the
+   typing indicator and delivery ticks, then
+   [`supabase/seen.sql`](supabase/seen.sql) for "Seen". Run
    [`supabase/push.sql`](supabase/push.sql) too if you want phone alerts (see
    [`docs/push-notifications.md`](docs/push-notifications.md)).
    Also run [`supabase/bookings.sql`](supabase/bookings.sql),

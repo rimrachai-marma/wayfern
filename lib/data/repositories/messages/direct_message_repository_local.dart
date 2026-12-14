@@ -49,6 +49,13 @@ class DirectMessageRepositoryLocal implements DirectMessageRepository {
     _changes.add(null);
   }
 
+  /// Demo mode has no other phone to tell.
+  @override
+  Future<void> markDelivered() async {}
+
+  @override
+  Future<void> markSeen(String partnerId) async {}
+
   /// Demo photos are shown from memory and never need an address.
   @override
   Future<String> photoUrl(String imagePath) =>

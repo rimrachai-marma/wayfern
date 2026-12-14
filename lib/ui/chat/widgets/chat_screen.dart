@@ -1,12 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/domain/models/destination.dart';
+import 'package:wayfern/domain/models/live_state.dart';
 import 'package:wayfern/domain/models/message.dart';
 import 'package:wayfern/ui/chat/view_models/chat_viewmodel.dart';
 import 'package:wayfern/ui/community/view_models/community_viewmodel.dart';
 import 'package:wayfern/ui/core/ui/empty_state.dart';
 import 'package:wayfern/ui/core/ui/message_bubble.dart';
 import 'package:wayfern/ui/core/ui/snackbar.dart';
+import 'package:wayfern/ui/live/view_models/live_viewmodel.dart';
+import 'package:wayfern/ui/live/widgets/live_title.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
   const ChatScreen({required this.destination, super.key});
@@ -24,6 +27,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   ChatViewModel get _viewModel =>
       ref.read(chatViewModelProvider(widget.destination.id).notifier);
 
+  void _typing(String text) => ref
+      .read(
+        liveViewModelProvider(LiveTopics.room(widget.destination.id)).notifier,
+      )
+      .setTyping(text.trim().isNotEmpty);
+
   @override
   void dispose() {
     _text.dispose();
@@ -34,6 +43,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final text = _text.text;
     if (text.trim().isEmpty || _sending) return;
     setState(() => _sending = true);
+    _typing('');
     final sent = await _viewModel.send(text);
     if (!mounted) return;
     setState(() => _sending = false);
@@ -74,8 +84,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final provider = chatViewModelProvider(widget.destination.id);
     final messages = ref.watch(provider);
     final canPost = ref.watch(canPostProvider);
+    final room = ref.watch(
+      liveViewModelProvider(LiveTopics.room(widget.destination.id)),
+    );
     return Scaffold(
-      appBar: AppBar(title: Text('${widget.destination.name} chat')),
+      appBar: AppBar(
+        title: LiveTitle(
+          '${widget.destination.name} chat',
+          status: room.online.isEmpty ? null : '${room.online.length} online',
+        ),
+      ),
       body: !canPost
           ? const EmptyState(
               icon: Icons.lock_outline,
@@ -121,6 +139,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       _ => const Center(child: CircularProgressIndicator()),
                     },
                   ),
+                  if (room.typing.isNotEmpty)
+                    TypingLine(room.typing.values.toList()),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 4, 8, 12),
                     child: Row(
@@ -128,6 +148,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         Expanded(
                           child: TextField(
                             controller: _text,
+                            onChanged: _typing,
                             minLines: 1,
                             maxLines: 4,
                             maxLength: 500,

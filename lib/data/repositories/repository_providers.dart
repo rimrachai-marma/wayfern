@@ -32,6 +32,9 @@ import 'package:wayfern/data/repositories/listing/listing_repository.dart';
 import 'package:wayfern/data/repositories/listing/listing_repository_local.dart';
 import 'package:wayfern/data/repositories/listing/listing_repository_supabase.dart';
 import 'package:wayfern/data/repositories/listing/offered_listing_repository.dart';
+import 'package:wayfern/data/repositories/live/live_repository.dart';
+import 'package:wayfern/data/repositories/live/live_repository_local.dart';
+import 'package:wayfern/data/repositories/live/live_repository_supabase.dart';
 import 'package:wayfern/data/repositories/location/location_repository.dart';
 import 'package:wayfern/data/repositories/location/location_repository_device.dart';
 import 'package:wayfern/data/repositories/messages/direct_message_repository.dart';
@@ -160,6 +163,13 @@ final messageReadRepositoryProvider =
     NotifierProvider<MessageReadRepository, ReadMarks>(
       MessageReadRepositoryLocal.new,
     );
+
+final liveRepositoryProvider = Provider<LiveRepository>((ref) {
+  final supabase = ref.watch(supabaseServiceProvider);
+  return supabase == null
+      ? LiveRepositoryLocal()
+      : LiveRepositorySupabase(supabase: supabase);
+});
 
 final chatRepositoryProvider = Provider<ChatRepository>((ref) {
   final supabase = ref.watch(supabaseServiceProvider);

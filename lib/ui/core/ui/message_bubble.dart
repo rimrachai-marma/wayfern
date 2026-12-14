@@ -11,6 +11,8 @@ class MessageBubble extends StatelessWidget {
     this.author,
     this.onDelete,
     this.attachment,
+    this.delivered,
+    this.seen = false,
     super.key,
   });
 
@@ -19,7 +21,9 @@ class MessageBubble extends StatelessWidget {
       date = message.date,
       isMine = message.isMine,
       author = message.author,
-      attachment = null;
+      attachment = null,
+      delivered = null,
+      seen = false;
 
   final String text;
   final DateTime date;
@@ -30,6 +34,12 @@ class MessageBubble extends StatelessWidget {
 
   /// Null when the message cannot be deleted.
   final VoidCallback? onDelete;
+
+  /// Shows one tick (sent) or two (delivered) by the time. Null hides them.
+  final bool? delivered;
+
+  /// Adds "Seen" beside the ticks. Ignored when [delivered] is null.
+  final bool seen;
 
   /// Something shown above the text, such as a photo.
   final Widget? attachment;
@@ -76,12 +86,37 @@ class MessageBubble extends StatelessWidget {
                       Text(text, style: TextStyle(color: color)),
                     ],
                     const SizedBox(height: 2),
-                    Text(
-                      time,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: color.withValues(alpha: 0.7),
-                      ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          time,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: color.withValues(alpha: 0.7),
+                          ),
+                        ),
+                        if (delivered != null) ...[
+                          const SizedBox(width: 4),
+                          Icon(
+                            delivered! || seen ? Icons.done_all : Icons.done,
+                            size: 14,
+                            color: color.withValues(alpha: 0.8),
+                            semanticLabel: delivered! ? 'Delivered' : 'Sent',
+                          ),
+                          if (seen) ...[
+                            const SizedBox(width: 3),
+                            Text(
+                              'Seen',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: color,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ],
                     ),
                   ],
                 ),

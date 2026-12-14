@@ -3,11 +3,14 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/domain/models/direct_message.dart';
+import 'package:wayfern/domain/models/live_state.dart';
 import 'package:wayfern/domain/models/post.dart';
 import 'package:wayfern/ui/community/view_models/community_viewmodel.dart';
 import 'package:wayfern/ui/core/ui/empty_state.dart';
 import 'package:wayfern/ui/core/ui/message_bubble.dart';
 import 'package:wayfern/ui/core/ui/snackbar.dart';
+import 'package:wayfern/ui/live/view_models/live_viewmodel.dart';
+import 'package:wayfern/ui/live/widgets/live_title.dart';
 import 'package:wayfern/ui/messages/view_models/messages_viewmodel.dart';
 import 'package:wayfern/ui/messages/widgets/message_photo.dart';
 
@@ -33,10 +36,13 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
   final _text = TextEditingController();
   PickedPhoto? _photo;
   bool _sending = false;
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
+    // Coming back to the app counts as seeing what arrived meanwhile.
+    _lifecycle = AppLifecycleListener(onShow: () => unawaited(_markRead()));
     // Whatever is already here counts as read once the conversation is open,
     // and so does anything that arrives while it stays open.
     ref.listenManual(
@@ -46,11 +52,31 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
     );
   }
 
-  Future<void> _markRead() =>
-      ref.read(messagesViewModelProvider.notifier).markRead(widget.partnerId);
+  void _typing(String text) => ref
+      .read(
+        liveViewModelProvider(ref.read(directTopicProvider(widget.partnerId)))
+            .notifier,
+      )
+      .setTyping(text.trim().isNotEmpty);
+
+  /// Does nothing while the app is out of sight, so nobody is told their
+  /// message was seen when it wasn't.
+  Future<void> _markRead() async {
+    final outOfSight = switch (WidgetsBinding.instance.lifecycleState) {
+      AppLifecycleState.hidden || AppLifecycleState.paused => true,
+      _ => false,
+    };
+    if (outOfSight) return;
+    final viewModel = ref.read(messagesViewModelProvider.notifier);
+    await Future.wait([
+      viewModel.markRead(widget.partnerId),
+      viewModel.markSeen(widget.partnerId),
+    ]);
+  }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _text.dispose();
     super.dispose();
   }
@@ -76,6 +102,7 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
     final photo = _photo;
     if ((text.trim().isEmpty && photo == null) || _sending) return;
     setState(() => _sending = true);
+    _typing('');
     final sent = await ref
         .read(messagesViewModelProvider.notifier)
         .send(
@@ -98,8 +125,31 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
   @override
   Widget build(BuildContext context) {
     final messages = ref.watch(messagesViewModelProvider);
+    final typing = ref
+        .watch(
+          liveViewModelProvider(
+            ref.watch(directTopicProvider(widget.partnerId)),
+          ),
+        )
+        .typing
+        .containsKey(widget.partnerId);
+    final online = ref
+        .watch(liveViewModelProvider(LiveTopics.online))
+        .online
+        .contains(widget.partnerId);
     return Scaffold(
-      appBar: AppBar(title: Text(widget.partnerName)),
+      appBar: AppBar(
+        title: LiveTitle(
+          widget.partnerName,
+          status: !ref.watch(canPostProvider)
+              ? null
+              : typing
+              ? 'typing…'
+              : online
+              ? 'Online'
+              : 'Offline',
+        ),
+      ),
       body: !ref.watch(canPostProvider)
           ? const EmptyState(
               icon: Icons.lock_outline,
@@ -157,6 +207,7 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
                         Expanded(
                           child: TextField(
                             controller: _text,
+                            onChanged: _typing,
                             minLines: 1,
                             maxLines: 4,
                             maxLength: 500,
@@ -202,6 +253,8 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
         text: messages[i].text,
         date: messages[i].date,
         isMine: messages[i].isMine,
+        delivered: messages[i].isMine ? messages[i].isDelivered : null,
+        seen: messages[i].isSeen,
         attachment: messages[i].hasPhoto ? MessagePhoto(messages[i]) : null,
       ),
     );

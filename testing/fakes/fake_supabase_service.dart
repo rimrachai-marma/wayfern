@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:wayfern/data/services/live_channel.dart';
 import 'package:wayfern/data/services/supabase_service.dart';
 import 'package:wayfern/domain/models/post.dart';
 
@@ -346,6 +347,35 @@ class FakeSupabaseService extends Fake implements SupabaseService {
   /// Private messages: {id, sender_id, recipient_id, names, body, created_at}.
   final directMessages = <Map<String, dynamic>>[];
 
+  /// The live channels that are open, by topic.
+  final liveChannels = <String, FakeLiveChannel>{};
+
+  @override
+  LiveChannel openLiveChannel(
+    String topic, {
+    required String userId,
+    required void Function(Set<String> ids) onOnline,
+    required void Function(Map<String, dynamic> event) onTyping,
+  }) => liveChannels[topic] = FakeLiveChannel(onOnline, onTyping);
+
+  @override
+  Future<void> markMessagesSeen(String partnerId) async {
+    for (final row in directMessages) {
+      if (row['recipient_id'] == _user?.id && row['sender_id'] == partnerId) {
+        row['read_at'] ??= '2026-12-14T00:00:00Z';
+      }
+    }
+  }
+
+  @override
+  Future<void> markMessagesDelivered() async {
+    for (final row in directMessages) {
+      if (row['recipient_id'] == _user?.id) {
+        row['delivered_at'] ??= '2026-12-14T00:00:00Z';
+      }
+    }
+  }
+
   /// Messages the app asked the server to send an alert about.
   final pushRequests = <String>[];
 
@@ -456,4 +486,25 @@ class FakeSupabaseService extends Fake implements SupabaseService {
   void _checkOnline() {
     if (offline) throw Exception('No internet');
   }
+}
+
+class FakeLiveChannel implements LiveChannel {
+  FakeLiveChannel(this.hearOnline, this.hearTyping);
+
+  /// Pretend the server reports these people, or passes on a typing event.
+  final void Function(Set<String> ids) hearOnline;
+  final void Function(Map<String, dynamic> event) hearTyping;
+
+  final sent = <Map<String, dynamic>>[];
+  bool online = true;
+  bool closed = false;
+
+  @override
+  void setOnline(bool value) => online = value;
+
+  @override
+  void sendTyping(Map<String, dynamic> event) => sent.add(event);
+
+  @override
+  Future<void> close() async => closed = true;
 }
