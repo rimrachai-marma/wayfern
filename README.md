@@ -5,8 +5,13 @@
 *Find your next horizon.* A travel app for discovering and booking destinations,
 built with Flutter to learn and practise its ecosystem. It runs on Android and
 in the browser. It starts in demo mode with no setup, and can use
-[Supabase](https://supabase.com) for accounts, a community feed and private
-messages.
+[Supabase](https://supabase.com) for accounts, a community feed, chat and
+private messages.
+
+**[Download the Android APK](https://github.com/rimrachai-marma/wayfern/raw/main/wayfern.apk)**
+(about 60 MB). Your phone will ask you to allow installing apps from outside the
+Play Store. This build uses the project's own Supabase backend, so anything you
+post there is stored online and seen by other users.
 
 ## Screenshots
 
@@ -21,38 +26,66 @@ messages.
   <img src="docs/screenshots/profile.jpg" width="30%" alt="Profile">
 </p>
 
-These come from demo mode, so every name and photo is sample data.
+These come from demo mode, so every name and photo is sample data. Some screens,
+such as the community feed and the map, have changed since they were taken.
 
 ## Features
 
-- Splash screen, onboarding, login, registration and guest mode
+**Discover**
+
 - Home screen with Nearby Destinations, Recommended Places and Traveler Favorites
-- Nearby results based on your device location, or a city you search for
+- Recommendations that weigh the places you viewed (and their neighbours),
+  ratings and how far away each one is
+- Your location from the device, or a city you search for. The app asks for one
+  when it can't find you; it never assumes a place
 - Explore, and search with filters and history
-- Map with destination markers (OpenStreetMap, no API key needed)
-- Destination details
+- Map with destination markers and a dot for where you are (OpenStreetMap, no
+  API key needed)
+- Destination details with photos, weather and a 5-day forecast from
+  [Open-Meteo](https://open-meteo.com) (free for non-commercial use), and reviews
+- Tap a destination's map to open it in your phone's map app
+
+**Plan and book**
+
+- Hotels, activities, multi-day travel packages and transport on each
+  destination page, with offers
 - Demo booking with a price breakdown (try the coupon `WAYFERN10`), booking
   history and cancellation
-- Wishlist, notifications and profile
-- Light and dark themes, following the device or your choice in Settings
-- Current weather and a 5-day forecast for each destination, from [Open-Meteo](https://open-meteo.com) (free for non-commercial use)
-- Reviews for each destination: read sample reviews and write, edit or delete your own (saved on the device)
-- Hotels, activities, multi-day travel packages and transport on each destination page, with demo booking
-- Optional fingerprint lock (Settings > Privacy), checked with `local_auth`
-- "Continue with Google" through Supabase (setup steps in
-  [`docs/google-login.md`](docs/google-login.md))
+- Trip planner: create and edit trips, and arrange destinations day by day
+- Wishlist
+
+**Community and chat**
+
+- Community feed with up to 6 photos on a post (cropped square or portrait),
+  likes, nested comment replies and a report button; it loads 20 posts at a time,
+  with "Load more" for older ones
+- Destination chat rooms load 50 messages at a time, with "Load older messages"
+- Search runs in the database, 20 places at a time, and uses the copy on the
+  device without internet
+- Private messages load the newest 200, with a button for older messages and
+  older conversations
+- Private one-to-one messages with photos that only the two people can open
+  (start one from a post's menu, read them in Profile > Messages)
+- Live chat room for each destination
+- Online status and a typing indicator in messages and chat rooms
+- Sent, delivered and "Seen" receipts on private messages
 - Push notifications for private messages and comments on your posts, on
   Android (setup steps in
   [`docs/push-notifications.md`](docs/push-notifications.md))
-- Report button on community posts, and private one-to-one messages that
-  arrive live, with photos that only the two people can open (start one from
-  a post's menu, read them in Profile > Messages)
-- Community feed with photos, likes and comments
-- Live chat room for each destination
-- Trip planner: create and edit trips, and arrange destinations day by day (saved on the device)
 
-Bookings are a demo: no payment is taken. Destinations, ratings and prices are
-sample data.
+**Account and settings**
+
+- Splash screen, onboarding, login, registration and guest mode
+- "Continue with Google" through Supabase (setup steps in
+  [`docs/google-login.md`](docs/google-login.md))
+- Notifications and profile
+- Light and dark themes, following the device or your choice in Settings
+- Optional fingerprint lock (Settings > Privacy), checked with `local_auth`
+
+With Supabase connected, guests can browse but need an account to post or chat.
+
+Bookings are a demo: no payment is taken. Destinations and prices are sample
+data.
 
 ## Getting started
 
@@ -88,7 +121,8 @@ valid email can log in.
 
 1. Create a project at [supabase.com](https://supabase.com).
 2. Run [`supabase/schema.sql`](supabase/schema.sql) in its SQL Editor. It creates
-   the destinations table and fills it with the sample destinations.
+   the destinations, countries, cities, categories, currencies and languages
+   tables and fills them with samples.
 3. Create `supabase.env.json` in the project root with your project URL and
    publishable (anon) key. Git ignores this file.
 
@@ -100,17 +134,14 @@ valid email can log in.
 ```
 
 4. Run [`supabase/community.sql`](supabase/community.sql) for the community feed
-   and [`supabase/chat.sql`](supabase/chat.sql) for the live chat rooms. Run [`supabase/reports.sql`](supabase/reports.sql) to
-   let people report community posts, and [`supabase/community_threads.sql`](supabase/community_threads.sql)
-   for up to 6 photos on a post and nested replies to comments (redeploy the
-   `push-message` function so a reply alerts the person being answered); read the reports in the dashboard under
-   Table Editor > `post_reports`. Run [`supabase/messages.sql`](supabase/messages.sql)
-   for private one-to-one messages, then
-   [`supabase/message_photos.sql`](supabase/message_photos.sql) to let them
-   carry photos (kept in a private storage bucket). Run
+   (redeploy the `push-message` function so a reply alerts the person being
+   answered) and [`supabase/chat.sql`](supabase/chat.sql) for the live chat
+   rooms. Run [`supabase/reports.sql`](supabase/reports.sql) to let people report
+   community posts; read the reports in the dashboard under Table Editor >
+   `post_reports`. Run [`supabase/messages.sql`](supabase/messages.sql) for
+   private one-to-one messages with photos, then
    [`supabase/live_chat.sql`](supabase/live_chat.sql) for online status, the
-   typing indicator and delivery ticks, then
-   [`supabase/seen.sql`](supabase/seen.sql) for "Seen". Run
+   typing indicator, delivery ticks and "Seen". Run
    [`supabase/push.sql`](supabase/push.sql) too if you want phone alerts (see
    [`docs/push-notifications.md`](docs/push-notifications.md)).
    Also run [`supabase/bookings.sql`](supabase/bookings.sql),
@@ -126,8 +157,9 @@ valid email can log in.
    start and end dates, and the biggest running offer wins. Run
    [`supabase/destination_images.sql`](supabase/destination_images.sql) for the
    photos of each destination: the first photo is the cover, all of them show
-   in a swipeable slider (add and reorder them in `destination_images`). Run [`supabase/countries.sql`](supabase/countries.sql) last (see
-   [Countries, cities and ratings](#countries-cities-and-ratings)).
+   in a swipeable slider (add and reorder them in `destination_images`).
+   See [Countries, cities and ratings](#countries-cities-and-ratings) for
+   editing places.
 5. Start the app with it:
 
 ```bash
@@ -141,24 +173,19 @@ a review; remove unwanted ones in the Supabase dashboard.
 
 ### Countries, cities and ratings
 
-[`supabase/countries.sql`](supabase/countries.sql) adds `countries`, `cities`,
-`currencies` and `languages` as tables of their own, filled from your existing
-destinations. Each currency and language is stored once and shared by every
-country that uses it. A country name is unique, and a city name is unique inside
-its country. Edit them in the Table Editor (or from an admin app):
+[`supabase/schema.sql`](supabase/schema.sql) keeps `countries`, `cities`,
+`categories`, `currencies` and `languages` as tables of their own, so each one
+is stored once and shared. A country name is unique, and a city name is unique
+inside its country. Edit them in the Table Editor (or from an admin app):
 
 - **Explore** shows the countries that are visible in the `countries` table, in
   `sort_order`, each with its `image_url`. A country with no destination yet is
-  left out. Without the table, the list comes from the destinations.
-- Pick a `city_id` on a destination and its city, country, currency and
-  languages are filled in for you.
+  left out.
+- Pick a `city_id` and a `category_id` on a destination. Its country is filled
+  in from the city, and the currency and languages come from the country.
 - **Ratings** are never typed in. The app works each destination's average and
   review count out from the `reviews` table, so they change the moment someone
-  writes or deletes a review. A destination nobody reviewed shows "New". The old
-  `rating` and `reviews` columns of `destinations` are ignored; once every phone
-  has the new app, run [`supabase/cleanup_destinations.sql`](supabase/cleanup_destinations.sql)
-  to remove them. It also removes the copied `city`, `country`, `category`,
-  `currency` and `language` text: the app reads those through the links.
+  writes or deletes a review. A destination nobody reviewed shows "New".
 
 ## Learning: connect with a REST API
 
@@ -213,6 +240,8 @@ When adding a feature:
 | `go_router` | Navigation |
 | `flutter_map`, `latlong2` | Maps and distances |
 | `geolocator` | Device location |
+| `url_launcher` | Opening a place in the device's map app |
+| `image` | Cropping and resizing post photos |
 | `http` | Place name lookup and city search |
 | `shared_preferences` | On-device storage |
 | `supabase_flutter` | Optional backend: login, database, realtime, storage |

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:wayfern/data/services/live_channel.dart';
 import 'package:wayfern/data/services/supabase_service.dart';
+import 'package:wayfern/domain/models/message.dart';
 import 'package:wayfern/domain/models/post.dart';
 
 /// Pretends to be the server, keeping its tables in memory.
@@ -213,6 +214,33 @@ class FakeSupabaseService extends Fake implements SupabaseService {
     ];
   }
 
+  /// Rows as the search function returns them, already in order.
+  final searchRows = <Map<String, dynamic>>[];
+
+  /// What the last search asked for.
+  Map<String, Object?> lastSearch = const {};
+
+  @override
+  Future<List<Map<String, dynamic>>> searchDestinations({
+    required String text,
+    required String category,
+    required String sort,
+    required int limit,
+    required int offset,
+    double? maxPrice,
+  }) async {
+    _checkOnline();
+    lastSearch = {
+      'text': text,
+      'category': category,
+      'sort': sort,
+      'maxPrice': maxPrice,
+    };
+    return [
+      for (final row in searchRows.skip(offset).take(limit)) {...row},
+    ];
+  }
+
   @override
   Future<List<Map<String, dynamic>>> fetchDestinations() async {
     _checkOnline();
@@ -222,10 +250,42 @@ class FakeSupabaseService extends Fake implements SupabaseService {
   }
 
   @override
-  Future<List<Map<String, dynamic>>> fetchPosts() async {
+  Future<List<Map<String, dynamic>>> fetchPosts({
+    required int limit,
+    PostCursor? after,
+  }) async {
     _checkOnline();
+    // Newest first, and by id when two were made at the same moment.
+    int compare(String date, String id, String otherDate, String otherId) {
+      final byDate = date.compareTo(otherDate);
+      return byDate != 0 ? byDate : id.compareTo(otherId);
+    }
+
+    final sorted = [...posts]
+      ..sort(
+        (a, b) => compare(
+          b['created_at'] as String,
+          b['id'] as String,
+          a['created_at'] as String,
+          a['id'] as String,
+        ),
+      );
     return [
-      for (final row in posts) {...row},
+      for (final row
+          in sorted
+              .where(
+                (row) =>
+                    after == null ||
+                    compare(
+                          row['created_at'] as String,
+                          row['id'] as String,
+                          after.createdAt,
+                          after.id,
+                        ) <
+                        0,
+              )
+              .take(limit))
+        {...row},
     ];
   }
 
@@ -313,16 +373,37 @@ class FakeSupabaseService extends Fake implements SupabaseService {
   }
 
   @override
-  Stream<List<Map<String, dynamic>>> watchMessages(String destinationId) =>
-      Stream.multi((out) {
-        void emit() => out.add([
-          for (final row in messages)
-            if (row['destination_id'] == destinationId) {...row},
-        ]);
-        emit();
-        final subscription = _messageChanges.stream.listen((_) => emit());
-        out.onCancel = subscription.cancel;
-      });
+  Stream<List<Map<String, dynamic>>> watchMessages(
+    String destinationId, {
+    required int limit,
+  }) => Stream.multi((out) {
+    void emit() => out.add(_room(destinationId).take(limit).toList());
+    emit();
+    final subscription = _messageChanges.stream.listen((_) => emit());
+    out.onCancel = subscription.cancel;
+  });
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchOlderMessages(
+    String destinationId, {
+    required MessageCursor before,
+    required int limit,
+  }) async {
+    _checkOnline();
+    final room = _room(destinationId);
+    final index = room.indexWhere((row) => row['id'] == before.id);
+    return room
+        .skip(index < 0 ? room.length : index + 1)
+        .where((row) => row['deleted'] != true)
+        .take(limit)
+        .toList();
+  }
+
+  /// A room's rows, newest first: that is the order [messages] is kept in.
+  List<Map<String, dynamic>> _room(String destinationId) => [
+    for (final row in messages)
+      if (row['destination_id'] == destinationId) {...row},
+  ];
 
   @override
   Future<void> insertMessage(Map<String, dynamic> row) async {
@@ -433,19 +514,43 @@ class FakeSupabaseService extends Fake implements SupabaseService {
   final _directChanges = StreamController<void>.broadcast();
 
   @override
-  Stream<List<Map<String, dynamic>>> watchDirectMessages() => Stream.multi((
-    out,
-  ) {
-    // Like the real server, only the signed-in user's own messages.
-    void emit() => out.add([
-      for (final row in directMessages)
-        if (row['sender_id'] == _user?.id || row['recipient_id'] == _user?.id)
-          {...row},
-    ]);
+  Stream<List<Map<String, dynamic>>> watchDirectMessages({
+    required int limit,
+  }) => Stream.multi((out) {
+    void emit() => out.add(_myDirectMessages().take(limit).toList());
     emit();
     final subscription = _directChanges.stream.listen((_) => emit());
     out.onCancel = subscription.cancel;
   });
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchOlderDirectMessages({
+    required MessageCursor before,
+    required int limit,
+    String? partnerId,
+  }) async {
+    _checkOnline();
+    final mine = _myDirectMessages();
+    final index = mine.indexWhere((row) => row['id'] == before.id);
+    return mine
+        .skip(index < 0 ? mine.length : index + 1)
+        .where(
+          (row) =>
+              partnerId == null ||
+              row['sender_id'] == partnerId ||
+              row['recipient_id'] == partnerId,
+        )
+        .take(limit)
+        .toList();
+  }
+
+  /// Like the real server, only the signed-in user's own messages. Kept newest
+  /// first.
+  List<Map<String, dynamic>> _myDirectMessages() => [
+    for (final row in directMessages)
+      if (row['sender_id'] == _user?.id || row['recipient_id'] == _user?.id)
+        {...row},
+  ];
 
   /// Private message photos in storage, by path.
   final messagePhotos = <String>[];

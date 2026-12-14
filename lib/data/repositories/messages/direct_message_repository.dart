@@ -1,11 +1,22 @@
 import 'package:wayfern/domain/models/direct_message.dart';
+import 'package:wayfern/domain/models/message.dart';
 import 'package:wayfern/domain/models/post.dart';
 
 /// Private messages between two people.
 abstract class DirectMessageRepository {
-  /// Every message the user sent or received, newest first. Sends a new list
-  /// after every change, so open screens update by themselves.
-  Stream<List<DirectMessage>> messages();
+  /// How many messages are loaded at a time.
+  static const pageSize = 200;
+
+  /// The newest messages the user sent or received. Sends a new batch after
+  /// every change, so open screens update by themselves.
+  Stream<DirectMessagePage> messages();
+
+  /// The batch of messages just older than [before]: from every conversation,
+  /// or only the one with [partnerId].
+  Future<DirectMessagePage> olderMessages(
+    MessageCursor before, {
+    String? partnerId,
+  });
 
   /// [text] may be empty when a [photo] is attached.
   Future<void> send({

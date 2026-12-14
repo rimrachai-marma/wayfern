@@ -2,8 +2,12 @@ import 'package:wayfern/domain/models/post.dart';
 
 /// The community feed. Everyone reads it; changing it needs an account.
 abstract class CommunityRepository {
-  /// Newest first.
-  Future<List<Post>> posts();
+  /// How many posts the feed loads at a time.
+  static const pageSize = 20;
+
+  /// Newest first: up to [limit] posts, starting after [after], or at the
+  /// newest one when it is null.
+  Future<PostPage> posts({PostCursor? after, int limit = pageSize});
 
   /// [photos] go on the post in this order, up to [Post.maxPhotos].
   Future<void> createPost({

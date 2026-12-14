@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wayfern/data/repositories/repository_providers.dart';
 import 'package:wayfern/domain/models/post.dart';
@@ -46,10 +48,9 @@ class CommentsViewModel extends AsyncNotifier<List<Comment>> {
       return false;
     }
     if (ref.mounted) {
-      ref
-        ..invalidateSelf()
-        // The feed shows how many comments each post has.
-        ..invalidate(communityViewModelProvider);
+      ref.invalidateSelf();
+      // The feed shows how many comments each post has.
+      unawaited(ref.read(communityViewModelProvider.notifier).reload());
     }
     return true;
   }

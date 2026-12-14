@@ -33,22 +33,15 @@ create table if not exists public.listings (
   mode           text check (mode in ('flight', 'train', 'bus', 'ferry')),
   -- Smaller numbers come first inside a destination.
   sort_order     integer not null default 0,
-  is_visible     boolean not null default true
+  is_visible     boolean not null default true,
+  -- The most guests one room takes. When a booking has more guests than the
+  -- rooms hold, the app adds rooms. Set it on each hotel.
+  max_guests_per_room integer not null default 2
+                 check (max_guests_per_room >= 1)
 );
 
 create index if not exists listings_destination_idx
   on public.listings (destination_id, kind);
-
--- Guests per room: the most guests one room takes. When a booking has more
--- guests than the rooms hold, the app adds rooms. Set it on each hotel, since
--- every room type has its own limit (the default is 2).
-alter table public.listings
-  add column if not exists max_guests_per_room integer not null default 2
-  check (max_guests_per_room >= 1);
-
--- An earlier copy of this file also added the column to destinations. It is not
--- used, so it is removed.
-alter table public.destinations drop column if exists max_guests_per_room;
 
 -- 2. Starting rows: what the app showed before ------------------------------------
 

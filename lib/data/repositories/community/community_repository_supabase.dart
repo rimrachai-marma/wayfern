@@ -11,14 +11,26 @@ class CommunityRepositorySupabase implements CommunityRepository {
   final SupabaseService _supabase;
 
   @override
-  Future<List<Post>> posts() async {
-    final rows = await _supabase.fetchPosts();
+  Future<PostPage> posts({
+    PostCursor? after,
+    int limit = CommunityRepository.pageSize,
+  }) async {
+    // One extra row shows whether there is anything older.
+    final found = await _supabase.fetchPosts(limit: limit + 1, after: after);
+    final rows = found.take(limit).toList();
+    // Taken from the rows, so hiding reported posts does not move it.
+    final next = found.length > limit
+        ? (
+            createdAt: rows.last['created_at'] as String,
+            id: rows.last['id'] as String,
+          )
+        : null;
     final myId = _supabase.currentUser?.id;
     final reported = await _reportedPostIds();
-    return [
+    return PostPage([
       for (final row in rows)
         if (!reported.contains(row['id'])) _post(row, myId),
-    ];
+    ], next: next);
   }
 
   /// Posts this user reported. Empty for guests, and also if reports.sql has

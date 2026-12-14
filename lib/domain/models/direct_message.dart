@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import 'package:wayfern/domain/models/message.dart';
+
 /// One private message, seen from the current user's side.
 class DirectMessage {
   const DirectMessage({
@@ -42,6 +44,47 @@ class DirectMessage {
 
   /// A short line for the inbox.
   String get preview => text.isNotEmpty ? text : 'Photo';
+}
+
+/// A batch of the user's private messages, newest first: the latest ones, kept
+/// live, or an older batch.
+class DirectMessagePage {
+  const DirectMessagePage(this.messages, {this.older});
+
+  final List<DirectMessage> messages;
+
+  /// Where older messages start. Null when there are none.
+  final MessageCursor? older;
+}
+
+/// What is loaded of the user's private messages.
+class Inbox {
+  const Inbox(
+    this.messages, {
+    this.hasOlder = false,
+    this.loadingOlder = false,
+    this.threadsHaveOlder = false,
+    this.completeThreads = const {},
+  });
+
+  /// Every conversation's loaded messages together, newest first.
+  final List<DirectMessage> messages;
+
+  /// Whether there may be older conversations than the ones shown.
+  final bool hasOlder;
+
+  /// True while an older batch is on its way.
+  final bool loadingOlder;
+
+  /// Whether the live batch did not reach back to the first message.
+  final bool threadsHaveOlder;
+
+  /// Partners whose conversation has been loaded back to its start.
+  final Set<String> completeThreads;
+
+  /// Whether there may be older messages with [partnerId].
+  bool hasOlderWith(String partnerId) =>
+      threadsHaveOlder && !completeThreads.contains(partnerId);
 }
 
 /// When the user last read each conversation. Messages from before

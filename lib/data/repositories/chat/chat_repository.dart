@@ -2,11 +2,17 @@ import 'package:wayfern/domain/models/message.dart';
 
 /// The chat rooms, one per destination.
 abstract class ChatRepository {
-  /// The room's messages, newest first. Sends a new list after every change.
+  /// How many messages are loaded at a time.
+  static const pageSize = 50;
+
+  /// The room's newest messages, sent again after every change.
   ///
   /// A Future gives one answer; a Stream keeps giving them, which is what makes
   /// the chat live.
-  Stream<List<Message>> messages(String destinationId);
+  Stream<ChatPage> messages(String destinationId);
+
+  /// The batch of messages just older than [before].
+  Future<ChatPage> olderMessages(String destinationId, MessageCursor before);
 
   Future<void> send(
     String destinationId, {

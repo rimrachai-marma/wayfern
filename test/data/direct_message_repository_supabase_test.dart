@@ -17,9 +17,42 @@ void main() {
     await supabase.signIn('sam@example.com', 'secret123');
   });
 
+  test('older messages come in batches, all or one conversation', () async {
+    final me = supabase.currentUser!.id;
+    // 450 messages, newest first, every third one with Maya.
+    for (var i = 0; i < 450; i++) {
+      final partner = i % 3 == 0 ? 'maya' : 'daniel';
+      supabase.directMessages.add({
+        'id': 'old-$i',
+        'sender_id': partner,
+        'recipient_id': me,
+        'sender_name': partner,
+        'recipient_name': 'Sam',
+        'body': 'Message $i',
+        'created_at': '2026-12-11T10:00:00Z',
+      });
+    }
+
+    final newest = await repository.messages().first;
+    final older = await repository.olderMessages(newest.older!);
+    final maya = await repository.olderMessages(
+      newest.older!,
+      partnerId: 'maya',
+    );
+
+    expect(newest.messages, hasLength(200));
+    expect(older.messages, hasLength(200));
+    expect(older.older, isNotNull);
+    expect(maya.messages.map((m) => m.partnerId).toSet(), {'maya'});
+    expect(maya.messages, hasLength(83));
+    expect(maya.older, isNull);
+  });
+
   test('a sent message arrives live and names the other person', () async {
     late List<DirectMessage> seen;
-    final subscription = repository.messages().listen((m) => seen = m);
+    final subscription = repository.messages().listen(
+      (page) => seen = page.messages,
+    );
     addTearDown(subscription.cancel);
     await pumpEventQueue();
     expect(seen, isEmpty);
@@ -47,7 +80,7 @@ void main() {
     );
     await supabase.signIn('alex@example.com', 'secret123');
 
-    final theirs = await repository.messages().first;
+    final theirs = (await repository.messages().first).messages;
 
     expect(theirs.single.isMine, isFalse);
     expect(theirs.single.partnerName, 'Sam');
@@ -63,7 +96,7 @@ void main() {
     );
     await supabase.signIn('eve@example.com', 'secret123');
 
-    expect(await repository.messages().first, isEmpty);
+    expect((await repository.messages().first).messages, isEmpty);
   });
 
   test('sending a message asks for an alert on the other phone', () async {
@@ -106,7 +139,7 @@ void main() {
         await sendPhoto();
         await supabase.signIn('alex@example.com', 'secret123');
 
-        final theirs = (await repository.messages().first).single;
+        final theirs = (await repository.messages().first).messages.single;
 
         expect(theirs.hasPhoto, isTrue);
         expect(theirs.imagePath, supabase.messagePhotos.single);
@@ -117,7 +150,7 @@ void main() {
     test('a photo with text keeps both', () async {
       await sendPhoto(text: 'Look!');
 
-      final mine = (await repository.messages().first).single;
+      final mine = (await repository.messages().first).messages.single;
 
       expect(mine.preview, 'Look!');
       expect(mine.hasPhoto, isTrue);
@@ -132,7 +165,10 @@ void main() {
       );
 
       expect(supabase.messagePhotos, isEmpty);
-      expect((await repository.messages().first).single.hasPhoto, isFalse);
+      expect(
+        (await repository.messages().first).messages.single.hasPhoto,
+        isFalse,
+      );
     });
 
     test('the photo is removed if the message cannot be saved', () async {

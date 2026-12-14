@@ -22,12 +22,33 @@ class ChatRepositoryLocal implements ChatRepository {
   );
 
   @override
-  Stream<List<Message>> messages(String destinationId) => Stream.multi((out) {
-    void emit() => out.add(List.unmodifiable(_room(destinationId)));
+  Stream<ChatPage> messages(String destinationId) => Stream.multi((out) {
+    void emit() => out.add(_page(_room(destinationId), 0));
     emit();
     final subscription = _changes.stream.listen((_) => emit());
     out.onCancel = subscription.cancel;
   });
+
+  @override
+  Future<ChatPage> olderMessages(
+    String destinationId,
+    MessageCursor before,
+  ) async {
+    final room = _room(destinationId);
+    final index = room.indexWhere((m) => m.id == before.id);
+    return _page(room, index < 0 ? room.length : index + 1);
+  }
+
+  /// One batch of [room], which is kept newest first.
+  ChatPage _page(List<Message> room, int start) {
+    final page = room.skip(start).take(ChatRepository.pageSize).toList();
+    return ChatPage(
+      page,
+      older: start + page.length < room.length
+          ? (createdAt: page.last.date.toIso8601String(), id: page.last.id)
+          : null,
+    );
+  }
 
   @override
   Future<void> send(

@@ -4,7 +4,7 @@ import 'package:wayfern/config/dependencies.dart';
 import 'package:wayfern/data/services/service_providers.dart';
 import 'package:wayfern/domain/models/listing.dart';
 import 'package:wayfern/domain/use_cases/room_capacity.dart';
-import 'package:wayfern/ui/booking/view_models/listing_viewmodel.dart';
+import 'package:wayfern/ui/listing/view_models/listing_viewmodel.dart';
 
 import '../../../testing/fakes/fake_local_storage_service.dart';
 

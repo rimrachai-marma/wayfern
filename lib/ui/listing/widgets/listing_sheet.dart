@@ -1,11 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/domain/models/listing.dart';
-import 'package:wayfern/ui/booking/view_models/listing_viewmodel.dart';
-import 'package:wayfern/ui/booking/widgets/counter_row.dart';
-import 'package:wayfern/ui/booking/widgets/price_summary.dart';
 import 'package:wayfern/ui/core/themes/theme_context.dart';
 import 'package:wayfern/ui/core/ui/snackbar.dart';
+import 'package:wayfern/ui/listing/view_models/listing_viewmodel.dart';
+import 'package:wayfern/ui/listing/widgets/counter_row.dart';
+import 'package:wayfern/ui/listing/widgets/price_summary.dart';
 import 'package:wayfern/utils/formatters.dart';
 
 /// Books a hotel or activity. Returns true once booked, false if saving failed

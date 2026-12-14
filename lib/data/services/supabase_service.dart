@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:wayfern/config/environment.dart';
 import 'package:wayfern/data/services/destination_row.dart';
 import 'package:wayfern/data/services/live_channel.dart';
+import 'package:wayfern/domain/models/message.dart';
 import 'package:wayfern/domain/models/post.dart';
 
 /// Thin wrapper around the Supabase client.
@@ -63,6 +64,27 @@ class SupabaseService {
 
   Future<List<Map<String, dynamic>>> fetchDestinations() =>
       _client.from('destinations').select(destinationSelect);
+
+  /// One page of the destinations that match, filtered and sorted by the
+  /// database. [sort] is "popularity", "rating" or "price".
+  Future<List<Map<String, dynamic>>> searchDestinations({
+    required String text,
+    required String category,
+    required String sort,
+    required int limit,
+    required int offset,
+    double? maxPrice,
+  }) => _client.rpc<List<Map<String, dynamic>>>(
+    'search_destinations',
+    params: {
+      'q': text,
+      'category_name': category,
+      'max_price': maxPrice,
+      'sort': sort,
+      'page_size': limit,
+      'page_offset': offset,
+    },
+  );
 
   /// The photos of every destination, cover first within each.
   Future<List<Map<String, dynamic>>> fetchDestinationImages() => _client
@@ -140,16 +162,35 @@ class SupabaseService {
 
   static const _photoBucket = 'post-photos';
 
-  /// The latest posts, each with who liked it and how many comments it has.
-  /// Supabase follows the foreign keys to fetch those in the same request.
-  Future<List<Map<String, dynamic>>> fetchPosts() => _client
-      .from('posts')
-      .select(
-        '*, post_likes(user_id), post_comments(count), '
-        'post_images(path, sort_order)',
-      )
-      .order('created_at', ascending: false)
-      .limit(50);
+  /// Up to [limit] posts, newest first, each with who liked it and how many
+  /// comments it has. Supabase follows the foreign keys to fetch those in the
+  /// same request.
+  ///
+  /// [after] is the last post of the page before. Asking for "older than that
+  /// one" (cursor pagination) never repeats or skips a post when new ones
+  /// arrive, as asking for "rows 20 to 40" would. The id settles the order of
+  /// two posts made at the same moment.
+  Future<List<Map<String, dynamic>>> fetchPosts({
+    required int limit,
+    PostCursor? after,
+  }) {
+    var query = _client
+        .from('posts')
+        .select(
+          '*, post_likes(user_id), post_comments(count), '
+          'post_images(path, sort_order)',
+        );
+    if (after != null) {
+      final date = '"${after.createdAt}"';
+      query = query.or(
+        'created_at.lt.$date,and(created_at.eq.$date,id.lt.${after.id})',
+      );
+    }
+    return query
+        .order('created_at', ascending: false)
+        .order('id', ascending: false)
+        .limit(limit);
+  }
 
   /// The posts this user has reported, so the feed can hide them.
   Future<Set<String>> fetchReportedPostIds() async {
@@ -259,16 +300,37 @@ class SupabaseService {
   Future<void> deleteComment(String id) =>
       _client.from('post_comments').delete().eq('id', id);
 
-  /// The room's latest messages, sent again whenever one is added or changed.
-  /// The first answer is a normal query; after that Supabase pushes changes
-  /// over a connection that stays open (a WebSocket).
-  Stream<List<Map<String, dynamic>>> watchMessages(String destinationId) =>
-      _client
-          .from('messages')
-          .stream(primaryKey: ['id'])
-          .eq('destination_id', destinationId)
-          .order('created_at', ascending: false)
-          .limit(100);
+  /// The room's latest [limit] messages, sent again whenever one is added or
+  /// changed. The first answer is a normal query; after that Supabase pushes
+  /// changes over a connection that stays open (a WebSocket).
+  Stream<List<Map<String, dynamic>>> watchMessages(
+    String destinationId, {
+    required int limit,
+  }) => _client
+      .from('messages')
+      .stream(primaryKey: ['id'])
+      .eq('destination_id', destinationId)
+      .order('created_at', ascending: false)
+      .limit(limit);
+
+  /// Up to [limit] messages older than [before], newest first. A plain query:
+  /// history does not need to be live.
+  Future<List<Map<String, dynamic>>> fetchOlderMessages(
+    String destinationId, {
+    required MessageCursor before,
+    required int limit,
+  }) {
+    final date = '"${before.createdAt}"';
+    return _client
+        .from('messages')
+        .select()
+        .eq('destination_id', destinationId)
+        .eq('deleted', false)
+        .or('created_at.lt.$date,and(created_at.eq.$date,id.lt.${before.id})')
+        .order('created_at', ascending: false)
+        .order('id', ascending: false)
+        .limit(limit);
+  }
 
   Future<void> insertMessage(Map<String, dynamic> row) =>
       _client.from('messages').insert(row);
@@ -302,13 +364,38 @@ class SupabaseService {
     onTyping: onTyping,
   );
 
-  /// Every private message the user sent or received, newest first, sent again
-  /// whenever one arrives. The server only returns the user's own messages.
-  Stream<List<Map<String, dynamic>>> watchDirectMessages() => _client
+  /// The latest [limit] private messages the user sent or received, newest
+  /// first, sent again whenever one arrives. The server only returns the user's
+  /// own messages.
+  Stream<List<Map<String, dynamic>>> watchDirectMessages({
+    required int limit,
+  }) => _client
       .from('direct_messages')
       .stream(primaryKey: ['id'])
       .order('created_at', ascending: false)
-      .limit(200);
+      .limit(limit);
+
+  /// Up to [limit] private messages older than [before], newest first, from
+  /// every conversation or only the one with [partnerId].
+  Future<List<Map<String, dynamic>>> fetchOlderDirectMessages({
+    required MessageCursor before,
+    required int limit,
+    String? partnerId,
+  }) {
+    final date = '"${before.createdAt}"';
+    var query = _client
+        .from('direct_messages')
+        .select()
+        .or('created_at.lt.$date,and(created_at.eq.$date,id.lt.${before.id})');
+    // A second "or" narrows the first: both have to hold.
+    if (partnerId != null) {
+      query = query.or('sender_id.eq.$partnerId,recipient_id.eq.$partnerId');
+    }
+    return query
+        .order('created_at', ascending: false)
+        .order('id', ascending: false)
+        .limit(limit);
+  }
 
   /// Saves the message and returns its id.
   Future<String> insertDirectMessage(Map<String, dynamic> row) async {

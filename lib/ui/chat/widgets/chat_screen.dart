@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/domain/models/destination.dart';
@@ -79,10 +81,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
   }
 
+  Future<void> _loadOlder() async {
+    final loaded = await _viewModel.loadOlder();
+    if (!loaded && mounted) {
+      showMessage(context, 'Could not load older messages.');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = chatViewModelProvider(widget.destination.id);
-    final messages = ref.watch(provider);
+    final feed = ref.watch(provider);
     final canPost = ref.watch(canPostProvider);
     final room = ref.watch(
       liveViewModelProvider(LiveTopics.room(widget.destination.id)),
@@ -104,24 +113,46 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               child: Column(
                 children: [
                   Expanded(
-                    child: switch (messages) {
-                      AsyncValue(value: final list?) when list.isEmpty =>
+                    child: switch (feed) {
+                      AsyncValue(value: final chat?)
+                          when chat.messages.isEmpty && !chat.hasOlder =>
                         const EmptyState(
                           icon: Icons.chat_bubble_outline,
                           title: 'No messages yet',
                           message: 'Say hello or ask a question.',
                         ),
-                      AsyncValue(value: final list?) => ListView.builder(
+                      AsyncValue(value: final chat?) => ListView.builder(
                         // Starts at the bottom, like other chat apps.
                         reverse: true,
                         padding: const EdgeInsets.all(16),
-                        itemCount: list.length,
-                        itemBuilder: (_, i) => MessageBubble.of(
-                          list[i],
-                          onDelete: list[i].isMine
-                              ? () => _delete(list[i])
-                              : null,
-                        ),
+                        // One more place, at the top, for the button.
+                        itemCount:
+                            chat.messages.length + (chat.hasOlder ? 1 : 0),
+                        itemBuilder: (_, i) {
+                          if (i == chat.messages.length) {
+                            return Center(
+                              child: Padding(
+                                padding: const EdgeInsets.all(8),
+                                child: chat.loadingOlder
+                                    ? const CircularProgressIndicator()
+                                    : OutlinedButton(
+                                        onPressed: () =>
+                                            unawaited(_loadOlder()),
+                                        child: const Text(
+                                          'Load older messages',
+                                        ),
+                                      ),
+                              ),
+                            );
+                          }
+                          final message = chat.messages[i];
+                          return MessageBubble.of(
+                            message,
+                            onDelete: message.isMine
+                                ? () => _delete(message)
+                                : null,
+                          );
+                        },
                       ),
                       AsyncError() => Center(
                         child: Column(

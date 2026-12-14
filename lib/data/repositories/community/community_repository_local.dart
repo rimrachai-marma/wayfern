@@ -56,12 +56,29 @@ class CommunityRepositoryLocal implements CommunityRepository {
   }
 
   @override
-  Future<List<Post>> posts() async => [
-    for (final post in _posts)
-      post.copyWith(
-        comments: _comments.where((c) => c.postId == post.id).length,
-      ),
-  ];
+  Future<PostPage> posts({
+    PostCursor? after,
+    int limit = CommunityRepository.pageSize,
+  }) async {
+    // The list is kept newest first.
+    var start = 0;
+    if (after != null) {
+      start = _posts.indexWhere((p) => p.id == after.id) + 1;
+      if (start == 0) start = _posts.length;
+    }
+    final page = _posts.skip(start).take(limit).toList();
+    return PostPage(
+      [
+        for (final post in page)
+          post.copyWith(
+            comments: _comments.where((c) => c.postId == post.id).length,
+          ),
+      ],
+      next: start + page.length < _posts.length
+          ? (createdAt: page.last.date.toIso8601String(), id: page.last.id)
+          : null,
+    );
+  }
 
   @override
   Future<void> createPost({

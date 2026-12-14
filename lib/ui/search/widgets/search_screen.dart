@@ -6,6 +6,7 @@ import 'package:wayfern/ui/core/themes/theme_context.dart';
 import 'package:wayfern/ui/core/ui/category_chips.dart';
 import 'package:wayfern/ui/core/ui/destination_tile.dart';
 import 'package:wayfern/ui/core/ui/empty_state.dart';
+import 'package:wayfern/ui/core/ui/snackbar.dart';
 import 'package:wayfern/ui/search/view_models/search_viewmodel.dart';
 import 'package:wayfern/ui/search/widgets/search_filters.dart';
 
@@ -33,6 +34,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   void _useRecent(String query) {
     _text.text = query;
     _viewModel.setQuery(query);
+  }
+
+  Future<void> _loadMore() async {
+    final loaded = await _viewModel.loadMore();
+    if (!loaded && mounted) {
+      showMessage(context, 'Could not load more places.');
+    }
   }
 
   void _showFilters() {
@@ -83,23 +91,47 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   onSelected: _useRecent,
                   onClear: _viewModel.clearHistory,
                 ),
+              if (state.offline)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                  child: Text(
+                    'No connection. Searching the copy saved on this device.',
+                    style: TextStyle(color: context.colors.onSurfaceVariant),
+                  ),
+                ),
               // Outside the list, so the gap stays while it scrolls.
-              const SizedBox(height: 12),
+              SizedBox(
+                height: 12,
+                child: state.loading
+                    ? const Align(child: LinearProgressIndicator(minHeight: 2))
+                    : null,
+              ),
               Expanded(
-                child: results.isEmpty
-                    ? const EmptyState(
-                        icon: Icons.search_off,
-                        title: 'No results',
-                        message: 'Try another word, category or budget.',
-                      )
+                child: results.isEmpty && !state.hasMore
+                    ? state.loading
+                          ? const SizedBox()
+                          : const EmptyState(
+                              icon: Icons.search_off,
+                              title: 'No results',
+                              message: 'Try another word, category or budget.',
+                            )
                     : ListView.separated(
                         padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-                        itemCount: results.length,
+                        itemCount: results.length + (state.hasMore ? 1 : 0),
                         separatorBuilder: (_, _) => const SizedBox(height: 14),
-                        itemBuilder: (_, i) => DestinationTile(
-                          results[i],
-                          onOpen: _viewModel.saveSearch,
-                        ),
+                        itemBuilder: (_, i) => i < results.length
+                            ? DestinationTile(
+                                results[i],
+                                onOpen: _viewModel.saveSearch,
+                              )
+                            : Center(
+                                child: state.loadingMore
+                                    ? const CircularProgressIndicator()
+                                    : OutlinedButton(
+                                        onPressed: () => unawaited(_loadMore()),
+                                        child: const Text('Load more'),
+                                      ),
+                              ),
                       ),
               ),
             ],

@@ -42,6 +42,30 @@ class PostPhoto {
   final String? path;
 }
 
+/// Where the next page of the feed starts: just after the last post of the
+/// page before. [createdAt] is the server's own text, so no precision is lost.
+typedef PostCursor = ({String createdAt, String id});
+
+/// One page of the feed, or all the pages loaded so far.
+class PostPage {
+  const PostPage(this.posts, {this.next, this.loadingMore = false});
+
+  /// Newest first.
+  final List<Post> posts;
+
+  /// Null when there are no older posts.
+  final PostCursor? next;
+
+  /// True while the next page is on its way.
+  final bool loadingMore;
+
+  PostPage copyWith({List<Post>? posts, bool? loadingMore}) => PostPage(
+    posts ?? this.posts,
+    next: next,
+    loadingMore: loadingMore ?? this.loadingMore,
+  );
+}
+
 /// A post in the community feed.
 class Post {
   const Post({

@@ -28,8 +28,8 @@ final deliveryProvider = Provider.autoDispose<void>((ref) {
   if (!ref.watch(canPostProvider)) return;
   final repository = ref.watch(directMessageRepositoryProvider);
   final subscription = repository.messages().listen(
-    (messages) {
-      if (messages.every((m) => m.isMine || m.isDelivered)) return;
+    (page) {
+      if (page.messages.every((m) => m.isMine || m.isDelivered)) return;
       unawaited(
         repository.markDelivered().catchError((Object error) {
           debugPrint('Could not mark messages delivered: $error');

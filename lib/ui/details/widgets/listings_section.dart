@@ -1,10 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/domain/models/listing.dart';
-import 'package:wayfern/ui/booking/widgets/listing_sheet.dart';
 import 'package:wayfern/ui/core/themes/theme_context.dart';
 import 'package:wayfern/ui/core/ui/snackbar.dart';
 import 'package:wayfern/ui/details/view_models/listings_viewmodel.dart';
+import 'package:wayfern/ui/listing/widgets/listing_sheet.dart';
 import 'package:wayfern/utils/formatters.dart';
 
 /// The hotels or activities at a destination.

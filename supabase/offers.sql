@@ -2,7 +2,7 @@
 --
 -- Offers: a percentage off, set in one place instead of on every listing. An
 -- offer can be for every place, for one country, or for one destination, and can
--- run between two dates. Run it after schema.sql, listings.sql and countries.sql.
+-- run between two dates. Run it after schema.sql, listings.sql.
 -- It is safe to run again.
 --
 -- How the app uses them:
@@ -46,52 +46,26 @@ create table if not exists public.offers (
   )
 );
 
--- An earlier copy of this file had no kind column.
-alter table public.offers
-  add column if not exists kind text
-  check (kind in ('hotel', 'activity', 'package', 'transport'));
+-- 2. The sample offers --------------------------------------------------------
+-- Only while there are no offers. Replace them with one offer for everything
+-- whenever you like.
 
--- 2. Move the offers you have today ----------------------------------------------
--- Only when the table is still empty. Each destination keeps the offer it had
--- (taken from its hotels, or from the destination itself in an older database),
--- so nothing you show today disappears. Replace them with one offer for
--- everything whenever you like.
-
-do $$
-begin
-  if exists (select 1 from public.offers) then
-    return;
-  end if;
-
-  if exists (
-    select 1 from information_schema.columns
-    where table_schema = 'public' and table_name = 'listings'
-      and column_name = 'discount'
-  ) then
-    execute $q$
-      insert into public.offers (name, percent, scope, destination_id)
-      select 'Offer on ' || d.name, max(l.discount), 'destination', d.id
-      from public.listings l
-      join public.destinations d on d.id = l.destination_id
-      where l.discount > 0
-      group by d.id, d.name
-    $q$;
-  elsif exists (
-    select 1 from information_schema.columns
-    where table_schema = 'public' and table_name = 'destinations'
-      and column_name = 'discount'
-  ) then
-    execute $q$
-      insert into public.offers (name, percent, scope, destination_id)
-      select 'Offer on ' || name, discount, 'destination', id
-      from public.destinations
-      where discount > 0
-    $q$;
-  end if;
-end $$;
-
--- The listings no longer carry an offer of their own.
-alter table public.listings drop column if exists discount;
+insert into public.offers (name, percent, scope, destination_id)
+select 'Offer on ' || d.name, v.percent, 'destination', d.id
+from (values
+  ('phuket', 20),
+  ('bali', 20),
+  ('eiffel', 20),
+  ('louvre', 20),
+  ('chambord', 20),
+  ('riviera', 20),
+  ('mont-saint-michel', 20),
+  ('cappadocia', 15),
+  ('santorini', 10),
+  ('maldives', 25)
+) as v(destination_id, percent)
+join public.destinations d on d.id = v.destination_id
+where not exists (select 1 from public.offers);
 
 -- 3. Who can read and write ------------------------------------------------------
 

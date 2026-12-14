@@ -21,6 +21,9 @@ import 'package:wayfern/data/repositories/destination/destination_image_reposito
 import 'package:wayfern/data/repositories/destination/destination_repository.dart';
 import 'package:wayfern/data/repositories/destination/destination_repository_local.dart';
 import 'package:wayfern/data/repositories/destination/destination_repository_supabase.dart';
+import 'package:wayfern/data/repositories/destination/destination_search_repository.dart';
+import 'package:wayfern/data/repositories/destination/destination_search_repository_local.dart';
+import 'package:wayfern/data/repositories/destination/destination_search_repository_supabase.dart';
 import 'package:wayfern/data/repositories/destination/imaged_destination_repository.dart';
 import 'package:wayfern/data/repositories/destination/priced_destination_repository.dart';
 import 'package:wayfern/data/repositories/destination/rated_destination_repository.dart';
@@ -142,6 +145,21 @@ final destinationRepositoryProvider = Provider<DestinationRepository>((ref) {
     countSamples: ref.watch(supabaseServiceProvider) == null,
   );
 });
+
+/// Search runs in the database, and on the device's copy without it.
+final destinationSearchRepositoryProvider =
+    Provider<DestinationSearchRepository>((ref) {
+      final local = DestinationSearchRepositoryLocal(
+        destinations: ref.watch(destinationRepositoryProvider),
+      );
+      final supabase = ref.watch(supabaseServiceProvider);
+      return supabase == null
+          ? local
+          : DestinationSearchRepositorySupabase(
+              supabase: supabase,
+              fallback: local,
+            );
+    });
 
 final communityRepositoryProvider = Provider<CommunityRepository>((ref) {
   final supabase = ref.watch(supabaseServiceProvider);

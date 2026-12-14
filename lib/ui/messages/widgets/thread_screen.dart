@@ -161,9 +161,7 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
                 children: [
                   Expanded(
                     child: switch (messages) {
-                      AsyncValue(value: final all?) => _list(
-                        all.where((m) => m.partnerId == widget.partnerId),
-                      ),
+                      AsyncValue(value: final inbox?) => _list(inbox),
                       AsyncError() => const Center(
                         child: Text('Could not open this conversation.'),
                       ),
@@ -234,10 +232,22 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
     );
   }
 
-  /// [thread] is newest first, like the list it came from.
-  Widget _list(Iterable<DirectMessage> thread) {
-    final messages = thread.toList();
-    if (messages.isEmpty) {
+  Future<void> _loadOlder() async {
+    final loaded = await ref
+        .read(messagesViewModelProvider.notifier)
+        .loadOlder(partnerId: widget.partnerId);
+    if (!loaded && mounted) {
+      showMessage(context, 'Could not load older messages.');
+    }
+  }
+
+  Widget _list(Inbox inbox) {
+    // Newest first, like the list they come from.
+    final messages = inbox.messages
+        .where((m) => m.partnerId == widget.partnerId)
+        .toList();
+    final hasOlder = inbox.hasOlderWith(widget.partnerId);
+    if (messages.isEmpty && !hasOlder) {
       return EmptyState(
         icon: Icons.chat_bubble_outline,
         title: 'Say hello to ${widget.partnerName}',
@@ -248,15 +258,32 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
       // Starts at the bottom, like other chat apps.
       reverse: true,
       padding: const EdgeInsets.all(16),
-      itemCount: messages.length,
-      itemBuilder: (_, i) => MessageBubble(
-        text: messages[i].text,
-        date: messages[i].date,
-        isMine: messages[i].isMine,
-        delivered: messages[i].isMine ? messages[i].isDelivered : null,
-        seen: messages[i].isSeen,
-        attachment: messages[i].hasPhoto ? MessagePhoto(messages[i]) : null,
-      ),
+      // One more place, at the top, for the button.
+      itemCount: messages.length + (hasOlder ? 1 : 0),
+      itemBuilder: (_, i) {
+        if (i == messages.length) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: inbox.loadingOlder
+                  ? const CircularProgressIndicator()
+                  : OutlinedButton(
+                      onPressed: () => unawaited(_loadOlder()),
+                      child: const Text('Load older messages'),
+                    ),
+            ),
+          );
+        }
+        final message = messages[i];
+        return MessageBubble(
+          text: message.text,
+          date: message.date,
+          isMine: message.isMine,
+          delivered: message.isMine ? message.isDelivered : null,
+          seen: message.isSeen,
+          attachment: message.hasPhoto ? MessagePhoto(message) : null,
+        );
+      },
     );
   }
 }

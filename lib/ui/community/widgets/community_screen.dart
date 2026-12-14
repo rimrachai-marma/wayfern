@@ -20,6 +20,18 @@ class CommunityScreen extends ConsumerWidget {
     }
   }
 
+  Future<void> _loadMore(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final loaded = await ref
+        .read(communityViewModelProvider.notifier)
+        .loadMore();
+    if (!loaded) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Could not load more posts.')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final feed = ref.watch(communityViewModelProvider);
@@ -34,7 +46,7 @@ class CommunityScreen extends ConsumerWidget {
             )
           : null,
       body: switch (feed) {
-        AsyncValue(value: final posts?) => RefreshIndicator(
+        AsyncValue(value: final page?) => RefreshIndicator(
           onRefresh: () => _refresh(ref),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -49,13 +61,13 @@ class CommunityScreen extends ConsumerWidget {
                     style: TextStyle(color: context.colors.onSurfaceVariant),
                   ),
                 ),
-              if (posts.isEmpty)
+              if (page.posts.isEmpty && page.next == null)
                 const EmptyState(
                   icon: Icons.forum_outlined,
                   title: 'No posts yet',
                   message: 'Be the first to share a travel moment.',
                 ),
-              for (final post in posts)
+              for (final post in page.posts)
                 // As wide as a phone, also on a big screen.
                 Center(
                   key: ValueKey(post.id),
@@ -64,6 +76,18 @@ class CommunityScreen extends ConsumerWidget {
                     child: Column(
                       children: [PostCard(post), const Divider(height: 1)],
                     ),
+                  ),
+                ),
+              if (page.next != null)
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Center(
+                    child: page.loadingMore
+                        ? const CircularProgressIndicator()
+                        : OutlinedButton(
+                            onPressed: () => unawaited(_loadMore(context, ref)),
+                            child: const Text('Load more'),
+                          ),
                   ),
                 ),
             ],

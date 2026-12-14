@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:wayfern/data/repositories/messages/direct_message_repository.dart';
 import 'package:wayfern/domain/models/direct_message.dart';
+import 'package:wayfern/domain/models/message.dart';
 import 'package:wayfern/domain/models/post.dart';
 
 /// Demo mode: one made-up greeting, and messages last until the app closes.
@@ -19,12 +20,38 @@ class DirectMessageRepositoryLocal implements DirectMessageRepository {
   var _nextId = 0;
 
   @override
-  Stream<List<DirectMessage>> messages() => Stream.multi((out) {
-    void emit() => out.add(List.unmodifiable(_messages));
+  Stream<DirectMessagePage> messages() => Stream.multi((out) {
+    void emit() => out.add(_page(_messages));
     emit();
     final subscription = _changes.stream.listen((_) => emit());
     out.onCancel = subscription.cancel;
   });
+
+  @override
+  Future<DirectMessagePage> olderMessages(
+    MessageCursor before, {
+    String? partnerId,
+  }) async {
+    final index = _messages.indexWhere((m) => m.id == before.id);
+    final older = index < 0
+        ? const <DirectMessage>[]
+        : _messages.sublist(index + 1);
+    return _page([
+      for (final m in older)
+        if (partnerId == null || m.partnerId == partnerId) m,
+    ]);
+  }
+
+  /// The first batch of [from], which is newest first.
+  DirectMessagePage _page(List<DirectMessage> from) {
+    final page = from.take(DirectMessageRepository.pageSize).toList();
+    return DirectMessagePage(
+      page,
+      older: page.length < from.length
+          ? (createdAt: page.last.date.toIso8601String(), id: page.last.id)
+          : null,
+    );
+  }
 
   @override
   Future<void> send({
