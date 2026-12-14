@@ -49,9 +49,16 @@ class SectionScreen extends ConsumerWidget {
                       )
                     : ListView.separated(
                         padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-                        itemCount: places.length,
+                        itemCount: places.length + (state.hasMore ? 1 : 0),
                         separatorBuilder: (_, _) => const SizedBox(height: 14),
-                        itemBuilder: (_, i) => DestinationTile(places[i]),
+                        itemBuilder: (_, i) => i < places.length
+                            ? DestinationTile(places[i])
+                            : Center(
+                                child: OutlinedButton(
+                                  onPressed: viewModel.loadMore,
+                                  child: const Text('Load more'),
+                                ),
+                              ),
                       ),
               ),
             ],

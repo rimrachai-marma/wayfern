@@ -16,6 +16,9 @@ abstract class CommunityRepository {
     List<PickedPhoto> photos = const [],
   });
 
+  /// Changes the text of the user's own post. The photos stay.
+  Future<void> editPost(Post post, {required String text});
+
   Future<void> deletePost(Post post);
 
   /// Tells the moderators about a post, and hides it from this user from now

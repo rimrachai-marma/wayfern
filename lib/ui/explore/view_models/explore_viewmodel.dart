@@ -16,20 +16,30 @@ typedef ExploreState = ({
   String category,
   List<CountryInfo> countries,
   List<Destination> popular,
+  bool hasMore,
 });
 
 class ExploreViewModel extends Notifier<ExploreState> {
+  static const pageSize = 20;
+
   @override
-  ExploreState build() => _stateFor(allCategory);
+  ExploreState build() => _stateFor(allCategory, pageSize);
 
-  void selectCategory(String category) => state = _stateFor(category);
+  /// A new category starts again from the first page.
+  void selectCategory(String category) => state = _stateFor(category, pageSize);
 
-  ExploreState _stateFor(String category) {
+  /// The destinations are already on the device, so this only shows more.
+  void loadMore() =>
+      state = _stateFor(state.category, state.popular.length + pageSize);
+
+  ExploreState _stateFor(String category, int count) {
     final all = ref.read(destinationRepositoryProvider).destinations;
+    final popular = searchDestinations(all, category: category);
     return (
       category: category,
       countries: _countries(all, ref.read(countryRepositoryProvider).countries),
-      popular: searchDestinations(all, category: category),
+      popular: popular.take(count).toList(),
+      hasMore: popular.length > count,
     );
   }
 

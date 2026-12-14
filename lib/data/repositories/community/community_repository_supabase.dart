@@ -88,6 +88,10 @@ class CommunityRepositorySupabase implements CommunityRepository {
   }
 
   @override
+  Future<void> editPost(Post post, {required String text}) =>
+      _supabase.updatePost(post.id, text);
+
+  @override
   Future<void> deletePost(Post post) async {
     await _supabase.deletePost(post.id);
     for (final photo in post.photos) {
@@ -175,6 +179,7 @@ class CommunityRepositorySupabase implements CommunityRepository {
       comments: counts.isEmpty ? 0 : (counts.first as Map)['count'] as int,
       isMine: row['user_id'] == myId,
       userId: row['user_id'] as String?,
+      isEdited: row['edited_at'] != null,
     );
   }
 }

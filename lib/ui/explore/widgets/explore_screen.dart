@@ -63,6 +63,13 @@ class ExploreScreen extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
               child: DestinationTile(destination),
             ),
+          if (state.hasMore)
+            Center(
+              child: OutlinedButton(
+                onPressed: viewModel.loadMore,
+                child: const Text('Load more'),
+              ),
+            ),
         ],
       ),
     );

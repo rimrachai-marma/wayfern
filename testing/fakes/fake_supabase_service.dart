@@ -341,6 +341,17 @@ class FakeSupabaseService extends Fake implements SupabaseService {
   }
 
   @override
+  Future<void> updatePost(String id, String body) async {
+    _checkOnline();
+    final row = posts.firstWhere(
+      (row) => row['id'] == id && row['user_id'] == _user?.id,
+      orElse: () => throw Exception('The post was not changed'),
+    );
+    row['body'] = body;
+    row['edited_at'] = '2026-12-12T10:00:00Z';
+  }
+
+  @override
   Future<void> deletePost(String id) async {
     _checkOnline();
     posts.removeWhere((row) => row['id'] == id);

@@ -79,6 +79,7 @@ class Post {
     this.liked = false,
     this.isMine = false,
     this.userId,
+    this.isEdited = false,
   });
 
   /// The most photos one post can have.
@@ -104,13 +105,22 @@ class Post {
   final bool liked;
   final bool isMine;
 
+  /// Whether the text was changed after posting.
+  final bool isEdited;
+
   /// The shape its photos are shown in. Null for posts made before cropping.
   PhotoShape? get shape => photos.isEmpty ? null : photos.first.shape;
 
-  Post copyWith({int? likes, int? comments, bool? liked}) => Post(
+  Post copyWith({
+    String? text,
+    int? likes,
+    int? comments,
+    bool? liked,
+    bool? isEdited,
+  }) => Post(
     id: id,
     author: author,
-    text: text,
+    text: text ?? this.text,
     date: date,
     photos: photos,
     likes: likes ?? this.likes,
@@ -118,6 +128,7 @@ class Post {
     liked: liked ?? this.liked,
     isMine: isMine,
     userId: userId,
+    isEdited: isEdited ?? this.isEdited,
   );
 }
 

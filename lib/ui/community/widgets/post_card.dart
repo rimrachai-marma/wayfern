@@ -26,6 +26,19 @@ class PostCard extends ConsumerWidget {
     }
   }
 
+  Future<void> _edit(BuildContext context, WidgetRef ref) async {
+    final viewModel = ref.read(communityViewModelProvider.notifier);
+    final text = await showDialog<String>(
+      context: context,
+      builder: (_) => _EditPostDialog(post.text),
+    );
+    if (text == null) return;
+    final saved = await viewModel.editText(post, text);
+    if (!saved && context.mounted) {
+      showMessage(context, 'Could not save. Check your internet.');
+    }
+  }
+
   Future<void> _delete(BuildContext context, WidgetRef ref) async {
     final viewModel = ref.read(communityViewModelProvider.notifier);
     final confirmed = await showDialog<bool>(
@@ -114,13 +127,18 @@ class PostCard extends ConsumerWidget {
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
               ),
-              if (post.isMine)
+              if (post.isMine) ...[
+                IconButton(
+                  tooltip: 'Edit post',
+                  icon: const Icon(Icons.edit_outlined, size: 20),
+                  onPressed: () => _edit(context, ref),
+                ),
                 IconButton(
                   tooltip: 'Delete post',
                   icon: const Icon(Icons.delete_outline, size: 20),
                   onPressed: () => _delete(context, ref),
-                )
-              else if (canPost)
+                ),
+              ] else if (canPost)
                 PopupMenuButton<String>(
                   tooltip: 'More',
                   icon: const Icon(Icons.more_vert, size: 20),
@@ -176,7 +194,8 @@ class PostCard extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
           child: Text(
-            MaterialLocalizations.of(context).formatShortDate(post.date),
+            '${MaterialLocalizations.of(context).formatShortDate(post.date)}'
+            '${post.isEdited ? ' · Edited' : ''}',
             style: TextStyle(
               color: context.colors.onSurfaceVariant,
               fontSize: 12,
@@ -191,4 +210,52 @@ class PostCard extends ConsumerWidget {
     padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
     child: Text(post.text),
   );
+}
+
+/// Asks for the new text. Closes with it, or with nothing when cancelled.
+class _EditPostDialog extends StatefulWidget {
+  const _EditPostDialog(this.text);
+
+  final String text;
+
+  @override
+  State<_EditPostDialog> createState() => _EditPostDialogState();
+}
+
+class _EditPostDialogState extends State<_EditPostDialog> {
+  late final _text = TextEditingController(text: widget.text);
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Edit post'),
+      content: TextField(
+        controller: _text,
+        autofocus: true,
+        minLines: 3,
+        maxLines: 6,
+        maxLength: 500,
+        textCapitalization: TextCapitalization.sentences,
+        onChanged: (_) => setState(() {}),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: _text.text.trim().isEmpty
+              ? null
+              : () => Navigator.pop(context, _text.text),
+          child: const Text('Save'),
+        ),
+      ],
+    );
+  }
 }

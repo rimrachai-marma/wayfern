@@ -103,6 +103,13 @@ class CommunityRepositoryLocal implements CommunityRepository {
   }
 
   @override
+  Future<void> editPost(Post post, {required String text}) async {
+    final i = _posts.indexWhere((p) => p.id == post.id);
+    if (i < 0 || _posts[i].text == text) return;
+    _posts[i] = _posts[i].copyWith(text: text, isEdited: true);
+  }
+
+  @override
   Future<void> deletePost(Post post) async {
     _posts.removeWhere((p) => p.id == post.id);
     _comments.removeWhere((c) => c.postId == post.id);

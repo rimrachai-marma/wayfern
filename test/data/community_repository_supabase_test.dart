@@ -111,6 +111,23 @@ void main() {
     expect(supabase.photos, isEmpty);
   });
 
+  test('only the author can change the text of a post', () async {
+    await post();
+    final saved = (await repository.posts()).posts.single;
+    expect(saved.isEdited, isFalse);
+
+    await repository.editPost(saved, text: 'Hello again');
+    final edited = (await repository.posts()).posts.single;
+    expect((edited.text, edited.isEdited), ('Hello again', true));
+    expect(edited.photos, hasLength(1));
+
+    await supabase.signIn('alex@example.com', 'secret123');
+    await expectLater(
+      repository.editPost(edited, text: 'Not mine'),
+      throwsException,
+    );
+  });
+
   test('a reply points at the comment it answers', () async {
     await post();
     await repository.addComment('post-0', author: 'Alex', text: 'Nice!');

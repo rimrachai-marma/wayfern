@@ -61,6 +61,35 @@ drop policy if exists "Delete own posts" on public.posts;
 create policy "Delete own posts" on public.posts for delete to authenticated
   using ((select auth.uid()) = user_id);
 
+-- Editing: only the text of your own post. The database notes when it changed.
+alter table public.posts add column if not exists edited_at timestamptz;
+
+revoke update on public.posts from anon, authenticated;
+grant update (body) on public.posts to authenticated;
+
+drop policy if exists "Edit own posts" on public.posts;
+create policy "Edit own posts" on public.posts for update to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
+
+create or replace function public.mark_post_edited()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.body is distinct from old.body then
+    new.edited_at := now();
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists posts_mark_edited on public.posts;
+create trigger posts_mark_edited
+  before update on public.posts
+  for each row execute function public.mark_post_edited();
+
 drop policy if exists "Likes are public" on public.post_likes;
 create policy "Likes are public" on public.post_likes for select using (true);
 

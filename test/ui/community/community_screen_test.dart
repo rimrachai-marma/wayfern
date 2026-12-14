@@ -95,6 +95,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('First day in Kyoto'), findsOneWidget);
 
+    await tester.tap(find.byTooltip('Edit post'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'First day in Nara');
+    await tester.pump();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('First day in Nara'), findsOneWidget);
+    expect(find.textContaining('Edited'), findsOneWidget);
+
     await tester.tap(find.byTooltip('Like').first);
     await tester.pumpAndSettle();
     expect(find.byTooltip('Unlike'), findsOneWidget);
@@ -114,6 +123,6 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
-    expect(find.text('First day in Kyoto'), findsNothing);
+    expect(find.text('First day in Nara'), findsNothing);
   });
 }

@@ -215,6 +215,17 @@ class SupabaseService {
   Future<void> insertPostImages(List<Map<String, dynamic>> rows) =>
       _client.from('post_images').insert(rows);
 
+  /// Fails when nothing was changed: the database quietly skips a post that is
+  /// not yours, or is already gone.
+  Future<void> updatePost(String id, String body) async {
+    final changed = await _client
+        .from('posts')
+        .update({'body': body})
+        .eq('id', id)
+        .select('id');
+    if (changed.isEmpty) throw Exception('The post was not changed');
+  }
+
   Future<void> deletePost(String id) =>
       _client.from('posts').delete().eq('id', id);
 
