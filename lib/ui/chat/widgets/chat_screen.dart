@@ -8,6 +8,7 @@ import 'package:wayfern/domain/models/message.dart';
 import 'package:wayfern/ui/chat/view_models/chat_viewmodel.dart';
 import 'package:wayfern/ui/community/view_models/community_viewmodel.dart';
 import 'package:wayfern/ui/core/ui/empty_state.dart';
+import 'package:wayfern/ui/core/ui/load_more_footer.dart';
 import 'package:wayfern/ui/core/ui/message_bubble.dart';
 import 'package:wayfern/ui/core/ui/snackbar.dart';
 import 'package:wayfern/ui/live/view_models/live_viewmodel.dart';
@@ -81,13 +82,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
   }
 
-  Future<void> _loadOlder() async {
-    final loaded = await _viewModel.loadOlder();
-    if (!loaded && mounted) {
-      showMessage(context, 'Could not load older messages.');
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final provider = chatViewModelProvider(widget.destination.id);
@@ -125,24 +119,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         // Starts at the bottom, like other chat apps.
                         reverse: true,
                         padding: const EdgeInsets.all(16),
-                        // One more place, at the top, for the button.
+                        // One more place, at the top, for loading older ones.
                         itemCount:
                             chat.messages.length + (chat.hasOlder ? 1 : 0),
                         itemBuilder: (_, i) {
                           if (i == chat.messages.length) {
-                            return Center(
-                              child: Padding(
-                                padding: const EdgeInsets.all(8),
-                                child: chat.loadingOlder
-                                    ? const CircularProgressIndicator()
-                                    : OutlinedButton(
-                                        onPressed: () =>
-                                            unawaited(_loadOlder()),
-                                        child: const Text(
-                                          'Load older messages',
-                                        ),
-                                      ),
-                              ),
+                            return LoadMoreFooter(
+                              loading: chat.loadingOlder,
+                              onLoadMore: _viewModel.loadOlder,
                             );
                           }
                           final message = chat.messages[i];

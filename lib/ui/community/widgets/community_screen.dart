@@ -7,6 +7,8 @@ import 'package:wayfern/ui/community/widgets/new_post_sheet.dart';
 import 'package:wayfern/ui/community/widgets/post_card.dart';
 import 'package:wayfern/ui/core/themes/theme_context.dart';
 import 'package:wayfern/ui/core/ui/empty_state.dart';
+import 'package:wayfern/ui/core/ui/fade_in.dart';
+import 'package:wayfern/ui/core/ui/load_more_footer.dart';
 
 class CommunityScreen extends ConsumerWidget {
   const CommunityScreen({super.key});
@@ -17,18 +19,6 @@ class CommunityScreen extends ConsumerWidget {
       await ref.read(communityViewModelProvider.future);
     } on Exception {
       // The screen already shows what went wrong.
-    }
-  }
-
-  Future<void> _loadMore(BuildContext context, WidgetRef ref) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final loaded = await ref
-        .read(communityViewModelProvider.notifier)
-        .loadMore();
-    if (!loaded) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Could not load more posts.')),
-      );
     }
   }
 
@@ -73,22 +63,19 @@ class CommunityScreen extends ConsumerWidget {
                   key: ValueKey(post.id),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 500),
-                    child: Column(
-                      children: [PostCard(post), const Divider(height: 1)],
+                    child: FadeIn(
+                      child: Column(
+                        children: [PostCard(post), const Divider(height: 1)],
+                      ),
                     ),
                   ),
                 ),
               if (page.next != null)
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Center(
-                    child: page.loadingMore
-                        ? const CircularProgressIndicator()
-                        : OutlinedButton(
-                            onPressed: () => unawaited(_loadMore(context, ref)),
-                            child: const Text('Load more'),
-                          ),
-                  ),
+                LoadMoreFooter(
+                  loading: page.loadingMore,
+                  onLoadMore: ref
+                      .read(communityViewModelProvider.notifier)
+                      .loadMore,
                 ),
             ],
           ),

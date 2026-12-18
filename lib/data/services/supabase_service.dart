@@ -7,6 +7,7 @@ import 'package:wayfern/data/services/destination_row.dart';
 import 'package:wayfern/data/services/live_channel.dart';
 import 'package:wayfern/domain/models/message.dart';
 import 'package:wayfern/domain/models/post.dart';
+import 'package:wayfern/domain/models/user_location.dart';
 
 /// Thin wrapper around the Supabase client.
 class SupabaseService {
@@ -66,7 +67,9 @@ class SupabaseService {
       _client.from('destinations').select(destinationSelect);
 
   /// One page of the destinations that match, filtered and sorted by the
-  /// database. [sort] is "popularity", "rating" or "price".
+  /// database. [sort] is "popularity", "rating", "price", "distance" or
+  /// "recommended". The last two need [from], and "recommended" also looks at
+  /// the ids in [viewed] (most recent first).
   Future<List<Map<String, dynamic>>> searchDestinations({
     required String text,
     required String category,
@@ -74,6 +77,9 @@ class SupabaseService {
     required int limit,
     required int offset,
     double? maxPrice,
+    UserLocation? from,
+    List<String> viewed = const [],
+    bool onlyReviewed = false,
   }) => _client.rpc<List<Map<String, dynamic>>>(
     'search_destinations',
     params: {
@@ -81,6 +87,10 @@ class SupabaseService {
       'category_name': category,
       'max_price': maxPrice,
       'sort': sort,
+      'from_lat': from?.lat,
+      'from_lng': from?.lng,
+      'viewed': viewed,
+      'only_reviewed': onlyReviewed,
       'page_size': limit,
       'page_offset': offset,
     },

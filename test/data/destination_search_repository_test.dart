@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wayfern/data/repositories/destination/destination_repository_local.dart';
 import 'package:wayfern/data/repositories/destination/destination_search_repository_local.dart';
 import 'package:wayfern/data/repositories/destination/destination_search_repository_supabase.dart';
+import 'package:wayfern/domain/models/user_location.dart';
+import 'package:wayfern/domain/use_cases/destination_sections.dart';
 import 'package:wayfern/domain/use_cases/search_destinations.dart';
 
 import '../../testing/fakes/fake_supabase_service.dart';
@@ -69,6 +71,77 @@ void main() {
     expect((place.price, place.discount, place.lowestPrice), (100, 20, 80));
     expect((place.rating, place.reviews), (4.5, 2));
     expect(place.photos.single.credit, 'Sam');
+  });
+
+  const home = UserLocation(lat: 1, lng: 2, label: 'Home');
+
+  test('favorites ask for reviewed places, most reviewed first', () async {
+    final page = await repository.section(DestinationSection.favorites);
+
+    expect(supabase.lastSearch['sort'], 'popularity');
+    expect(supabase.lastSearchExtras['onlyReviewed'], isTrue);
+    expect((page.results.length, page.hasMore), (20, true));
+  });
+
+  test('recommended sends where you are and what you looked at', () async {
+    await repository.section(
+      DestinationSection.recommended,
+      category: 'City',
+      from: home,
+      viewed: ['eiffel', 'bali'],
+    );
+
+    expect(supabase.lastSearch['sort'], 'recommended');
+    expect(supabase.lastSearch['category'], 'City');
+    expect(supabase.lastSearchExtras, {
+      'from': 'Home',
+      'viewed': ['eiffel', 'bali'],
+      'onlyReviewed': false,
+    });
+  });
+
+  test('nearby asks nothing without a location', () async {
+    final page = await repository.section(DestinationSection.nearby);
+
+    expect(page.results, isEmpty);
+    expect(supabase.lastSearch, isEmpty);
+  });
+
+  test('nearby stops where the radius ends', () async {
+    // The first three are at home, the rest on the other side of the globe.
+    for (var i = 3; i < supabase.searchRows.length; i++) {
+      supabase.searchRows[i]['lat'] = -60;
+    }
+
+    final page = await repository.section(
+      DestinationSection.nearby,
+      from: home,
+    );
+
+    expect(supabase.lastSearch['sort'], 'distance');
+    expect((page.results.length, page.hasMore), (3, false));
+  });
+
+  test('nearby shows the closest few when nothing is in range', () async {
+    for (final row in supabase.searchRows) {
+      row['lat'] = -60;
+    }
+
+    final page = await repository.section(
+      DestinationSection.nearby,
+      from: home,
+    );
+
+    expect((page.results.length, page.hasMore), (closestCount, false));
+  });
+
+  test('a section without internet comes from the device', () async {
+    supabase.offline = true;
+
+    final page = await repository.section(DestinationSection.favorites);
+
+    expect(page.offline, isTrue);
+    expect(page.results, isNotEmpty);
   });
 
   test('without internet the copy on the device is searched', () async {

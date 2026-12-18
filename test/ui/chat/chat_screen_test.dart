@@ -9,10 +9,9 @@ import 'package:wayfern/ui/chat/widgets/chat_screen.dart';
 import '../../../testing/fakes/fake_local_storage_service.dart';
 
 void main() {
-  testWidgets('older messages load on request and stay', (tester) async {
-    // Tall enough to build every message.
+  testWidgets('older messages load as you scroll up', (tester) async {
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(500, 20000);
+    tester.view.physicalSize = const Size(500, 800);
     addTearDown(tester.view.reset);
     final container = ProviderContainer(
       overrides: createOverrides(storage: FakeLocalStorageService()),
@@ -33,10 +32,40 @@ void main() {
     expect(find.text('Number 59'), findsOneWidget);
     expect(find.text('Number 0'), findsNothing);
 
-    await tester.tap(find.text('Load older messages'));
-    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(
+      find.text('Number 0'),
+      find.byType(ListView),
+      const Offset(0, 400),
+      maxIteration: 200,
+    );
     expect(find.text('Number 0'), findsOneWidget);
     expect(find.text('Load older messages'), findsNothing);
+  });
+
+  testWidgets('older messages load by themselves and stay', (tester) async {
+    // Tall enough to build every message.
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(500, 20000);
+    addTearDown(tester.view.reset);
+    final container = ProviderContainer(
+      overrides: createOverrides(storage: FakeLocalStorageService()),
+    );
+    addTearDown(container.dispose);
+    final repository = container.read(chatRepositoryProvider);
+    final destination = sampleDestinations.first;
+    for (var i = 0; i < 60; i++) {
+      await repository.send(destination.id, author: 'Sam', text: 'Number $i');
+    }
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(home: ChatScreen(destination: destination)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // The whole list fits on this tall screen, so it all loads.
+    expect(find.text('Number 59'), findsOneWidget);
+    expect(find.text('Number 0'), findsOneWidget);
 
     // New messages push old ones out of the live batch, not off the screen.
     await repository.send(destination.id, author: 'Sam', text: 'Newest');

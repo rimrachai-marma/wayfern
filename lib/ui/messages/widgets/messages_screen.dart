@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,22 +8,13 @@ import 'package:wayfern/routing/routes.dart';
 import 'package:wayfern/ui/community/view_models/community_viewmodel.dart';
 import 'package:wayfern/ui/core/themes/theme_context.dart';
 import 'package:wayfern/ui/core/ui/empty_state.dart';
-import 'package:wayfern/ui/core/ui/snackbar.dart';
+import 'package:wayfern/ui/core/ui/load_more_footer.dart';
 import 'package:wayfern/ui/live/view_models/live_viewmodel.dart';
 import 'package:wayfern/ui/messages/view_models/messages_viewmodel.dart';
 
 /// The inbox: one line for each person the user has talked to.
 class MessagesScreen extends ConsumerWidget {
   const MessagesScreen({super.key});
-
-  Future<void> _loadOlder(BuildContext context, WidgetRef ref) async {
-    final loaded = await ref
-        .read(messagesViewModelProvider.notifier)
-        .loadOlder();
-    if (!loaded && context.mounted) {
-      showMessage(context, 'Could not load older conversations.');
-    }
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -53,19 +42,11 @@ class MessagesScreen extends ConsumerWidget {
                           for (final c in conversationsOf(inbox.messages))
                             _ConversationTile(c),
                           if (inbox.hasOlder)
-                            Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Center(
-                                child: inbox.loadingOlder
-                                    ? const CircularProgressIndicator()
-                                    : OutlinedButton(
-                                        onPressed: () =>
-                                            unawaited(_loadOlder(context, ref)),
-                                        child: const Text(
-                                          'Load older conversations',
-                                        ),
-                                      ),
-                              ),
+                            LoadMoreFooter(
+                              loading: inbox.loadingOlder,
+                              onLoadMore: ref
+                                  .read(messagesViewModelProvider.notifier)
+                                  .loadOlder,
                             ),
                         ],
                       ),

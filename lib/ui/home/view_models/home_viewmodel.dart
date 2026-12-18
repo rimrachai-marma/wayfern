@@ -74,7 +74,7 @@ class HomeViewModel extends Notifier<HomeState> {
         all,
         category: category,
         from: location.location,
-      ),
+      ).take(6).toList(),
       recommended: destinationsIn(
         DestinationSection.recommended,
         all,

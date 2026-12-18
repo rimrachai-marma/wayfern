@@ -9,7 +9,7 @@ import 'package:wayfern/ui/messages/widgets/thread_screen.dart';
 import '../../../testing/fakes/fake_local_storage_service.dart';
 
 void main() {
-  testWidgets('older messages and conversations load on request', (
+  testWidgets('older messages and conversations load by themselves', (
     tester,
   ) async {
     // Tall enough to build every message.
@@ -38,11 +38,8 @@ void main() {
 
     await tester.pumpWidget(app(const MessagesScreen()));
     await tester.pumpAndSettle();
-    expect(find.text('Daniel'), findsNothing);
-    await tester.tap(find.text('Load older conversations'));
-    await tester.pumpAndSettle();
+    // The short list leaves room, so the older ones come at once.
     expect(find.text('Daniel'), findsOneWidget);
-    expect(find.text('Load older conversations'), findsNothing);
 
     // Close the inbox first: what it loaded goes with it.
     await tester.pumpWidget(app(const SizedBox()));
@@ -58,12 +55,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Number 204'), findsOneWidget);
-    // The inbox closed with its screen, so these are not loaded yet.
-    expect(find.text('Number 0'), findsNothing);
-    await tester.tap(find.text('Load older messages'));
-    await tester.pumpAndSettle();
+    // The whole list fits on this tall screen, so it all loads.
     expect(find.text('Number 0'), findsOneWidget);
-    expect(find.text('Load older messages'), findsNothing);
   });
 
   Future<void> pump(WidgetTester tester, Widget home) async {

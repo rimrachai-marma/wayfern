@@ -6,6 +6,7 @@ import 'package:wayfern/data/services/live_channel.dart';
 import 'package:wayfern/data/services/supabase_service.dart';
 import 'package:wayfern/domain/models/message.dart';
 import 'package:wayfern/domain/models/post.dart';
+import 'package:wayfern/domain/models/user_location.dart';
 
 /// Pretends to be the server, keeping its tables in memory.
 class FakeSupabaseService extends Fake implements SupabaseService {
@@ -220,6 +221,10 @@ class FakeSupabaseService extends Fake implements SupabaseService {
   /// What the last search asked for.
   Map<String, Object?> lastSearch = const {};
 
+  /// The extra things the last search asked for: where from, the places
+  /// looked at, and whether only reviewed places count.
+  Map<String, Object?> lastSearchExtras = const {};
+
   @override
   Future<List<Map<String, dynamic>>> searchDestinations({
     required String text,
@@ -228,6 +233,9 @@ class FakeSupabaseService extends Fake implements SupabaseService {
     required int limit,
     required int offset,
     double? maxPrice,
+    UserLocation? from,
+    List<String> viewed = const [],
+    bool onlyReviewed = false,
   }) async {
     _checkOnline();
     lastSearch = {
@@ -235,6 +243,11 @@ class FakeSupabaseService extends Fake implements SupabaseService {
       'category': category,
       'sort': sort,
       'maxPrice': maxPrice,
+    };
+    lastSearchExtras = {
+      'from': from?.label,
+      'viewed': viewed,
+      'onlyReviewed': onlyReviewed,
     };
     return [
       for (final row in searchRows.skip(offset).take(limit)) {...row},

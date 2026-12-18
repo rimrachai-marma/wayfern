@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/ui/core/ui/category_chips.dart';
 import 'package:wayfern/ui/core/ui/destination_tile.dart';
 import 'package:wayfern/ui/core/ui/empty_state.dart';
+import 'package:wayfern/ui/core/ui/load_more_footer.dart';
 import 'package:wayfern/ui/location/widgets/location_sheet.dart';
 import 'package:wayfern/ui/location/widgets/set_location_prompt.dart';
 import 'package:wayfern/ui/section/view_models/section_viewmodel.dart';
@@ -31,8 +32,14 @@ class SectionScreen extends ConsumerWidget {
                 selected: state.category,
                 onSelected: viewModel.selectCategory,
               ),
-              // Outside the list, so the gap stays while it scrolls.
-              const SizedBox(height: 12),
+              // Outside the list, so the gap stays while it scrolls. A thin bar
+              // shows while a category is on its way from the database.
+              SizedBox(
+                height: 12,
+                child: state.loading && !state.needsLocation
+                    ? const Align(child: LinearProgressIndicator(minHeight: 2))
+                    : null,
+              ),
               Expanded(
                 child: state.needsLocation
                     ? Center(
@@ -41,6 +48,8 @@ class SectionScreen extends ConsumerWidget {
                               unawaited(showLocationPicker(context)),
                         ),
                       )
+                    : state.loading && places.isEmpty
+                    ? const Center(child: CircularProgressIndicator())
                     : places.isEmpty
                     ? const EmptyState(
                         icon: Icons.travel_explore,
@@ -53,11 +62,9 @@ class SectionScreen extends ConsumerWidget {
                         separatorBuilder: (_, _) => const SizedBox(height: 14),
                         itemBuilder: (_, i) => i < places.length
                             ? DestinationTile(places[i])
-                            : Center(
-                                child: OutlinedButton(
-                                  onPressed: viewModel.loadMore,
-                                  child: const Text('Load more'),
-                                ),
+                            : LoadMoreFooter(
+                                loading: state.loadingMore,
+                                onLoadMore: viewModel.loadMore,
                               ),
                       ),
               ),

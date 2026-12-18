@@ -1,5 +1,8 @@
 import 'package:wayfern/data/repositories/destination/destination_repository.dart';
 import 'package:wayfern/data/repositories/destination/destination_search_repository.dart';
+import 'package:wayfern/domain/models/destination.dart';
+import 'package:wayfern/domain/models/user_location.dart';
+import 'package:wayfern/domain/use_cases/destination_sections.dart';
 import 'package:wayfern/domain/use_cases/search_destinations.dart';
 
 /// Searches the destinations already on the device: demo mode, and Supabase
@@ -15,16 +18,44 @@ class DestinationSearchRepositoryLocal implements DestinationSearchRepository {
     int offset = 0,
     bool offline = false,
   }) async {
-    final all = searchDestinations(
-      _destinations.destinations,
-      query: query.text,
-      category: query.category,
-      maxPrice: query.maxPrice ?? double.infinity,
-      sort: query.sort,
+    return _page(
+      searchDestinations(
+        _destinations.destinations,
+        query: query.text,
+        category: query.category,
+        maxPrice: query.maxPrice ?? double.infinity,
+        sort: query.sort,
+      ),
+      offset,
+      offline,
     );
+  }
+
+  @override
+  Future<SearchPage> section(
+    DestinationSection section, {
+    String category = allCategory,
+    UserLocation? from,
+    List<String> viewed = const [],
+    int offset = 0,
+    bool offline = false,
+  }) async => _page(
+    destinationsIn(
+      section,
+      _destinations.destinations,
+      category: category,
+      from: from,
+      viewed: viewed,
+    ),
+    offset,
+    offline,
+  );
+
+  SearchPage _page(List<Destination> all, int offset, bool offline) {
+    const size = DestinationSearchRepository.pageSize;
     return SearchPage(
-      all.skip(offset).take(DestinationSearchRepository.pageSize).toList(),
-      hasMore: offset + DestinationSearchRepository.pageSize < all.length,
+      all.skip(offset).take(size).toList(),
+      hasMore: offset + size < all.length,
       offline: offline,
     );
   }

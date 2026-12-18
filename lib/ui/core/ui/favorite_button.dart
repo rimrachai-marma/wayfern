@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/ui/core/themes/app_colors.dart';
+import 'package:wayfern/ui/core/ui/heart_icon.dart';
 import 'package:wayfern/ui/core/view_models/favorites_viewmodel.dart';
 
 class FavoriteButton extends ConsumerWidget {
@@ -24,10 +25,10 @@ class FavoriteButton extends ConsumerWidget {
           message: active ? 'Remove from wishlist' : 'Add to wishlist',
           child: Padding(
             padding: const EdgeInsets.all(7),
-            child: Icon(
-              active ? Icons.favorite : Icons.favorite_border,
+            child: HeartIcon(
+              active: active,
               size: 21,
-              color: active ? AppColors.alert : AppColors.text,
+              inactiveColor: AppColors.text,
             ),
           ),
         ),

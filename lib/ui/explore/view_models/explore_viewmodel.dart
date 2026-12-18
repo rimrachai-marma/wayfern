@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wayfern/data/repositories/destination/destination_search_repository.dart';
 import 'package:wayfern/data/repositories/repository_providers.dart';
 import 'package:wayfern/domain/models/country.dart';
 import 'package:wayfern/domain/models/destination.dart';
@@ -12,35 +15,123 @@ final exploreViewModelProvider =
 /// A country with a photo (from its first destination) and its place count.
 typedef CountryInfo = ({String name, String imageUrl, int places});
 
-typedef ExploreState = ({
-  String category,
-  List<CountryInfo> countries,
-  List<Destination> popular,
-  bool hasMore,
-});
+class ExploreState {
+  const ExploreState({
+    required this.category,
+    required this.countries,
+    this.popular = const [],
+    this.hasMore = false,
+    this.loading = false,
+    this.loadingMore = false,
+  });
 
+  final String category;
+  final List<CountryInfo> countries;
+
+  /// The places shown, a page at a time.
+  final List<Destination> popular;
+  final bool hasMore;
+
+  /// True while the first page of a category is on its way.
+  final bool loading;
+
+  /// True while the next page is on its way.
+  final bool loadingMore;
+
+  ExploreState copyWith({
+    String? category,
+    List<Destination>? popular,
+    bool? hasMore,
+    bool? loading,
+    bool? loadingMore,
+  }) => ExploreState(
+    category: category ?? this.category,
+    countries: countries,
+    popular: popular ?? this.popular,
+    hasMore: hasMore ?? this.hasMore,
+    loading: loading ?? this.loading,
+    loadingMore: loadingMore ?? this.loadingMore,
+  );
+}
+
+/// The popular places come from the database a page at a time. The countries
+/// still come from the destinations already on the device.
 class ExploreViewModel extends Notifier<ExploreState> {
-  static const pageSize = 20;
+  /// Goes up with every new category, so a slow answer to an old one is dropped.
+  var _generation = 0;
+
+  /// True when the places come from the copy on the device.
+  var _offline = false;
 
   @override
-  ExploreState build() => _stateFor(allCategory, pageSize);
+  ExploreState build() {
+    Future.microtask(() => _load(allCategory));
+    return ExploreState(
+      category: allCategory,
+      countries: _countries(
+        ref.read(destinationRepositoryProvider).destinations,
+        ref.read(countryRepositoryProvider).countries,
+      ),
+      loading: true,
+    );
+  }
 
   /// A new category starts again from the first page.
-  void selectCategory(String category) => state = _stateFor(category, pageSize);
+  void selectCategory(String category) {
+    state = state.copyWith(category: category, loading: true);
+    unawaited(_load(category));
+  }
 
-  /// The destinations are already on the device, so this only shows more.
-  void loadMore() =>
-      state = _stateFor(state.category, state.popular.length + pageSize);
+  DestinationQuery _query(String category) =>
+      (text: '', category: category, maxPrice: null, sort: SortBy.popularity);
 
-  ExploreState _stateFor(String category, int count) {
-    final all = ref.read(destinationRepositoryProvider).destinations;
-    final popular = searchDestinations(all, category: category);
-    return (
-      category: category,
-      countries: _countries(all, ref.read(countryRepositoryProvider).countries),
-      popular: popular.take(count).toList(),
-      hasMore: popular.length > count,
+  Future<void> _load(String category) async {
+    final generation = ++_generation;
+    final page = await ref
+        .read(destinationSearchRepositoryProvider)
+        .search(_query(category));
+    if (!ref.mounted || generation != _generation) return;
+    _offline = page.offline;
+    state = state.copyWith(
+      popular: page.results,
+      hasMore: page.hasMore,
+      loading: false,
+      loadingMore: false,
     );
+  }
+
+  /// Adds the next page. Returns false when it could not be loaded.
+  Future<bool> loadMore() async {
+    if (!state.hasMore || state.loading || state.loadingMore) return true;
+    final generation = _generation;
+    state = state.copyWith(loadingMore: true);
+    SearchPage? page;
+    try {
+      page = await ref
+          .read(destinationSearchRepositoryProvider)
+          .search(
+            _query(state.category),
+            offset: state.popular.length,
+            offline: _offline,
+          );
+    } on Exception {
+      // The button shows again, so it can be tried again.
+    }
+    if (!ref.mounted || generation != _generation) return true;
+    if (page == null) {
+      state = state.copyWith(loadingMore: false);
+      return false;
+    }
+    final shown = {for (final d in state.popular) d.id};
+    state = state.copyWith(
+      popular: [
+        ...state.popular,
+        ...page.results.where((d) => !shown.contains(d.id)),
+      ],
+      hasMore: page.hasMore,
+      loadingMore: false,
+    );
+    return true;
   }
 
   /// The countries table decides which countries show and in what order. With

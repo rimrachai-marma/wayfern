@@ -6,12 +6,55 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/config/dependencies.dart';
 import 'package:wayfern/data/repositories/repository_providers.dart';
 import 'package:wayfern/domain/models/post.dart';
+import 'package:wayfern/ui/community/view_models/community_viewmodel.dart';
 import 'package:wayfern/ui/community/widgets/community_screen.dart';
 
 import '../../../testing/fakes/fake_local_storage_service.dart';
 
 void main() {
-  testWidgets('older posts load on request and stay open', (tester) async {
+  testWidgets('older posts load as you scroll, not all at once', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(500, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final container = ProviderContainer(
+      overrides: createOverrides(storage: FakeLocalStorageService()),
+    );
+    addTearDown(container.dispose);
+    final repository = container.read(communityRepositoryProvider);
+    for (var i = 0; i < 25; i++) {
+      await repository.createPost(author: 'Sam', text: 'Post number $i');
+    }
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: CommunityScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Post number 24'), findsOneWidget);
+    expect(find.text('Daniel'), findsNothing);
+    expect(
+      container.read(communityViewModelProvider).value!.posts,
+      hasLength(20),
+    );
+
+    // Scrolling towards the end brings the older ones, with no button.
+    await tester.dragUntilVisible(
+      find.text('Daniel'),
+      find.byType(ListView),
+      const Offset(0, -400),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Load more'), findsNothing);
+    expect(
+      container.read(communityViewModelProvider).value!.posts,
+      hasLength(28),
+    );
+  });
+
+  testWidgets('older posts load by themselves and stay open', (tester) async {
     // Tall enough to build every post, so they can all be counted.
     tester.view.physicalSize = const Size(500, 20000);
     tester.view.devicePixelRatio = 1;
@@ -31,11 +74,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // The whole list fits on this tall screen, so it all loads.
     expect(find.text('Post number 24'), findsOneWidget);
-    expect(find.text('Post number 0'), findsNothing);
-
-    await tester.tap(find.text('Load more'));
-    await tester.pumpAndSettle();
     expect(find.text('Post number 0'), findsOneWidget);
     expect(find.text('Daniel'), findsOneWidget);
     expect(find.text('Load more'), findsNothing);

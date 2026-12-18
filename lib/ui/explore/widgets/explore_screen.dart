@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wayfern/routing/routes.dart';
 import 'package:wayfern/ui/core/ui/category_chips.dart';
 import 'package:wayfern/ui/core/ui/destination_tile.dart';
+import 'package:wayfern/ui/core/ui/load_more_footer.dart';
 import 'package:wayfern/ui/core/ui/photo.dart';
 import 'package:wayfern/ui/core/ui/section_header.dart';
 import 'package:wayfern/ui/explore/view_models/explore_viewmodel.dart';
@@ -58,17 +59,20 @@ class ExploreScreen extends ConsumerWidget {
             onSelected: viewModel.selectCategory,
           ),
           const SizedBox(height: 16),
+          if (state.loading)
+            const Padding(
+              padding: EdgeInsets.all(32),
+              child: Center(child: CircularProgressIndicator()),
+            ),
           for (final destination in state.popular)
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
               child: DestinationTile(destination),
             ),
-          if (state.hasMore)
-            Center(
-              child: OutlinedButton(
-                onPressed: viewModel.loadMore,
-                child: const Text('Load more'),
-              ),
+          if (state.hasMore && !state.loading)
+            LoadMoreFooter(
+              loading: state.loadingMore,
+              onLoadMore: viewModel.loadMore,
             ),
         ],
       ),

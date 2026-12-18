@@ -1,4 +1,6 @@
 import 'package:wayfern/domain/models/destination.dart';
+import 'package:wayfern/domain/models/user_location.dart';
+import 'package:wayfern/domain/use_cases/destination_sections.dart';
 import 'package:wayfern/domain/use_cases/search_destinations.dart';
 
 /// What to look for. [maxPrice] is null when any price will do.
@@ -31,6 +33,18 @@ abstract class DestinationSearchRepository {
   /// device, after a page that came from it.
   Future<SearchPage> search(
     DestinationQuery query, {
+    int offset = 0,
+    bool offline = false,
+  });
+
+  /// The places of a home screen [section], best match first, from [offset]
+  /// on. [from] is where the user is, and [viewed] the places looked at, most
+  /// recent first. Nearby has nothing without [from].
+  Future<SearchPage> section(
+    DestinationSection section, {
+    String category = allCategory,
+    UserLocation? from,
+    List<String> viewed = const [],
     int offset = 0,
     bool offline = false,
   });

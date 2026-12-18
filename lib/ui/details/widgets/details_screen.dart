@@ -7,6 +7,7 @@ import 'package:wayfern/domain/models/listing.dart';
 import 'package:wayfern/routing/routes.dart';
 import 'package:wayfern/ui/core/themes/app_colors.dart';
 import 'package:wayfern/ui/core/themes/theme_context.dart';
+import 'package:wayfern/ui/core/ui/destination_hero.dart';
 import 'package:wayfern/ui/core/ui/destination_info.dart';
 import 'package:wayfern/ui/core/ui/destination_tile.dart';
 import 'package:wayfern/ui/core/ui/favorite_button.dart';
@@ -82,11 +83,15 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> {
             ],
             flexibleSpace: FlexibleSpaceBar(
               // The cover first, then the other photos to swipe through.
-              background: PhotoCarousel(
-                photos: [
-                  for (final photo in destination.photos)
-                    CarouselPhoto(url: photo.url, credit: photo.credit),
-                ],
+              background: DestinationPhotoHero(
+                id: destination.id,
+                url: destination.imageUrl,
+                child: PhotoCarousel(
+                  photos: [
+                    for (final photo in destination.photos)
+                      CarouselPhoto(url: photo.url, credit: photo.credit),
+                  ],
+                ),
               ),
             ),
           ),

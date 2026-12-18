@@ -8,8 +8,8 @@ import 'package:wayfern/routing/routes.dart';
 import 'package:wayfern/ui/community/view_models/community_viewmodel.dart';
 import 'package:wayfern/ui/community/widgets/comments_sheet.dart';
 import 'package:wayfern/ui/community/widgets/new_post_sheet.dart';
-import 'package:wayfern/ui/core/themes/app_colors.dart';
 import 'package:wayfern/ui/core/themes/theme_context.dart';
+import 'package:wayfern/ui/core/ui/heart_icon.dart';
 import 'package:wayfern/ui/core/ui/photo_carousel.dart';
 import 'package:wayfern/ui/core/ui/snackbar.dart';
 
@@ -161,10 +161,7 @@ class PostCard extends ConsumerWidget {
             children: [
               IconButton(
                 tooltip: post.liked ? 'Unlike' : 'Like',
-                icon: Icon(
-                  post.liked ? Icons.favorite : Icons.favorite_border,
-                  color: post.liked ? AppColors.alert : null,
-                ),
+                icon: HeartIcon(active: post.liked),
                 onPressed: canPost ? () => _like(context, ref) : null,
               ),
               Text('${post.likes}'),

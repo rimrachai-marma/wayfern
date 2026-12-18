@@ -6,7 +6,7 @@ import 'package:wayfern/ui/core/themes/theme_context.dart';
 import 'package:wayfern/ui/core/ui/category_chips.dart';
 import 'package:wayfern/ui/core/ui/destination_tile.dart';
 import 'package:wayfern/ui/core/ui/empty_state.dart';
-import 'package:wayfern/ui/core/ui/snackbar.dart';
+import 'package:wayfern/ui/core/ui/load_more_footer.dart';
 import 'package:wayfern/ui/search/view_models/search_viewmodel.dart';
 import 'package:wayfern/ui/search/widgets/search_filters.dart';
 
@@ -34,13 +34,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   void _useRecent(String query) {
     _text.text = query;
     _viewModel.setQuery(query);
-  }
-
-  Future<void> _loadMore() async {
-    final loaded = await _viewModel.loadMore();
-    if (!loaded && mounted) {
-      showMessage(context, 'Could not load more places.');
-    }
   }
 
   void _showFilters() {
@@ -124,13 +117,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                 results[i],
                                 onOpen: _viewModel.saveSearch,
                               )
-                            : Center(
-                                child: state.loadingMore
-                                    ? const CircularProgressIndicator()
-                                    : OutlinedButton(
-                                        onPressed: () => unawaited(_loadMore()),
-                                        child: const Text('Load more'),
-                                      ),
+                            : LoadMoreFooter(
+                                loading: state.loadingMore,
+                                onLoadMore: _viewModel.loadMore,
                               ),
                       ),
               ),

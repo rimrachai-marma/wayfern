@@ -15,10 +15,11 @@ enum DestinationSection {
   final String title;
 }
 
-const _nearbyRadiusKm = 3000;
+/// How far "nearby" reaches.
+const nearbyRadiusKm = 3000;
 
 /// Shown when nothing is within the radius.
-const _closestCount = 6;
+const closestCount = 6;
 
 /// The destinations belonging to [section], best match first.
 List<Destination> destinationsIn(
@@ -40,9 +41,9 @@ List<Destination> destinationsIn(
     final byDistance = [...inCategory]
       ..sort((a, b) => kmAway(a).compareTo(kmAway(b)));
     final within = byDistance
-        .where((d) => kmAway(d) <= _nearbyRadiusKm)
+        .where((d) => kmAway(d) <= nearbyRadiusKm)
         .toList();
-    return within.isEmpty ? byDistance.take(_closestCount).toList() : within;
+    return within.isEmpty ? byDistance.take(closestCount).toList() : within;
   }
 
   return switch (section) {
