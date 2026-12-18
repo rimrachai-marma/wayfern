@@ -207,50 +207,66 @@ class _BookBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-        child: Row(
-          children: [
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (destination.hasPrice) ...[
-                  Text(
-                    'From \$${destination.price}',
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  Text(
-                    destination.discount > 0
-                        ? 'per night · up to ${destination.discount}% off'
-                        : 'per night',
-                    style: TextStyle(
-                      color: context.colors.onSurfaceVariant,
-                      fontSize: 12,
-                    ),
-                  ),
-                ] else
-                  Text(
-                    'Prices coming soon',
-                    style: TextStyle(
-                      color: context.colors.onSurfaceVariant,
-                      fontSize: 14,
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(width: 20),
-            Expanded(
-              child: FilledButton(
-                onPressed: destination.hasPrice ? onChoose : null,
-                child: const Text('Choose a stay'),
+    // A solid bar: nothing from the page shows through it.
+    return Material(
+      color: context.colors.surface,
+      elevation: 8,
+      shadowColor: Colors.black,
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (destination.hasPrice) ...[
+                      Text(
+                        'From \$${destination.price}',
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        destination.discount > 0
+                            ? 'per night · up to ${destination.discount}% off'
+                            : 'per night',
+                        style: TextStyle(
+                          color: context.colors.onSurfaceVariant,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ] else
+                      Text(
+                        'Prices coming soon',
+                        style: TextStyle(
+                          color: context.colors.onSurfaceVariant,
+                          fontSize: 14,
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ),
-          ],
+              const SizedBox(width: 12),
+              // As wide as its words, on one line, so a narrow phone keeps the
+              // room for the price.
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 54),
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                ),
+                onPressed: destination.hasPrice ? onChoose : null,
+                child: const Text(
+                  'Choose a stay',
+                  maxLines: 1,
+                  softWrap: false,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
