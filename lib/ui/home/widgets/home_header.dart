@@ -1,5 +1,7 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:wayfern/data/repositories/repository_providers.dart';
 import 'package:wayfern/routing/routes.dart';
 import 'package:wayfern/ui/core/themes/app_colors.dart';
 import 'package:wayfern/ui/core/ui/photo.dart';
@@ -107,10 +109,22 @@ class _LocationRow extends StatelessWidget {
           shape: const CircleBorder(),
           child: IconButton(
             tooltip: 'Notifications',
-            icon: const Badge(
-              smallSize: 9,
-              backgroundColor: AppColors.alert,
-              child: Icon(Icons.notifications, color: AppColors.primary),
+            // The dot shows only while something is unread.
+            icon: Consumer(
+              builder: (context, ref, child) {
+                final unread = ref.watch(
+                  notificationRepositoryProvider.select(
+                    (all) => all.any((n) => !n.read),
+                  ),
+                );
+                return Badge(
+                  smallSize: 9,
+                  isLabelVisible: unread,
+                  backgroundColor: AppColors.alert,
+                  child: child,
+                );
+              },
+              child: const Icon(Icons.notifications, color: AppColors.primary),
             ),
             onPressed: () => context.push(Routes.notifications),
           ),

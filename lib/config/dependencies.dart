@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:wayfern/data/repositories/auth/auth_repository_supabase.dart';
 import 'package:wayfern/data/repositories/booking/booking_repository_supabase.dart';
 import 'package:wayfern/data/repositories/favorite/favorite_repository_supabase.dart';
+import 'package:wayfern/data/repositories/notification/notification_repository_supabase.dart';
 import 'package:wayfern/data/repositories/repository_providers.dart';
 import 'package:wayfern/data/repositories/review/review_repository_supabase.dart';
 import 'package:wayfern/data/repositories/trip/trip_repository_supabase.dart';
@@ -33,6 +34,9 @@ List<Override> createOverrides({
       tripRepositoryProvider.overrideWith(TripRepositorySupabase.new),
       reviewRepositoryProvider.overrideWith(ReviewRepositorySupabase.new),
       favoriteRepositoryProvider.overrideWith(FavoriteRepositorySupabase.new),
+      notificationRepositoryProvider.overrideWith(
+        NotificationRepositorySupabase.new,
+      ),
     ],
     if (locationService != null)
       locationServiceProvider.overrideWithValue(locationService),

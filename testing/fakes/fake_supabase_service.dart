@@ -541,6 +541,57 @@ class FakeSupabaseService extends Fake implements SupabaseService {
       deviceTokens.remove(token);
   final _directChanges = StreamController<void>.broadcast();
 
+  /// The signed-in user's notifications, newest first, as the table holds them.
+  final notifications = <Map<String, dynamic>>[];
+  final _notificationChanges = StreamController<void>.broadcast();
+
+  /// What the database does when something happens for the user.
+  void addNotification(Map<String, dynamic> row) {
+    notifications.insert(0, <String, dynamic>{
+      'is_read': false,
+      'body': '',
+      'data': <String, dynamic>{},
+      ...row,
+    });
+    _notificationChanges.add(null);
+  }
+
+  @override
+  Stream<List<Map<String, dynamic>>> watchNotifications({required int limit}) =>
+      Stream.multi((out) {
+        void emit() => out.add([
+          for (final row in notifications.take(limit)) {...row},
+        ]);
+        emit();
+        final subscription = _notificationChanges.stream.listen((_) => emit());
+        out.onCancel = subscription.cancel;
+      });
+
+  @override
+  Future<void> markNotificationRead(String id) async {
+    _checkOnline();
+    for (final row in notifications.where((row) => row['id'] == id)) {
+      row['is_read'] = true;
+    }
+    _notificationChanges.add(null);
+  }
+
+  @override
+  Future<void> markAllNotificationsRead() async {
+    _checkOnline();
+    for (final row in notifications) {
+      row['is_read'] = true;
+    }
+    _notificationChanges.add(null);
+  }
+
+  @override
+  Future<void> deleteNotification(String id) async {
+    _checkOnline();
+    notifications.removeWhere((row) => row['id'] == id);
+    _notificationChanges.add(null);
+  }
+
   @override
   Stream<List<Map<String, dynamic>>> watchDirectMessages({
     required int limit,

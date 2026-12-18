@@ -382,6 +382,27 @@ class SupabaseService {
     onTyping: onTyping,
   );
 
+  /// The signed-in user's latest [limit] notifications, newest first, sent
+  /// again whenever one is added, changed or removed. The server only returns
+  /// the user's own.
+  Stream<List<Map<String, dynamic>>> watchNotifications({required int limit}) =>
+      _client
+          .from('notifications')
+          .stream(primaryKey: ['id'])
+          .order('created_at', ascending: false)
+          .limit(limit);
+
+  Future<void> markNotificationRead(String id) =>
+      _client.from('notifications').update({'is_read': true}).eq('id', id);
+
+  Future<void> markAllNotificationsRead() => _client
+      .from('notifications')
+      .update({'is_read': true})
+      .eq('is_read', false);
+
+  Future<void> deleteNotification(String id) =>
+      _client.from('notifications').delete().eq('id', id);
+
   /// The latest [limit] private messages the user sent or received, newest
   /// first, sent again whenever one arrives. The server only returns the user's
   /// own messages.
