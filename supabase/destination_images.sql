@@ -100,6 +100,23 @@ from (values
 where exists (select 1 from public.destinations d where d.id = v.destination_id)
 on conflict (destination_id, url) do nothing;
 
+-- Mykonos: its cover was a map of the municipality, not a picture. Hide that
+-- one and add real photos (Wikimedia Commons, free licences). Skipped if you
+-- have no 'mykonos' destination.
+update public.destination_images
+   set is_visible = false
+ where destination_id = 'mykonos'
+   and url like '%2011_Dimos_Mykonou%';
+
+insert into public.destination_images (destination_id, url, credit, sort_order)
+select v.destination_id, v.url, v.credit, v.sort_order
+from (values
+  ('mykonos', 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/Windmills_of_Mykonos.jpg/960px-Windmills_of_Mykonos.jpg', 'Julian Lupyan, CC0', 0),
+  ('mykonos', 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Windmills_in_Mykonos_02.jpg/960px-Windmills_in_Mykonos_02.jpg', 'Bernard Gagnon, CC BY-SA 3.0', 1)
+) as v(destination_id, url, credit, sort_order)
+where exists (select 1 from public.destinations d where d.id = v.destination_id)
+on conflict (destination_id, url) do nothing;
+
 -- Who can read and write -----------------------------------------------------
 
 alter table public.destination_images enable row level security;

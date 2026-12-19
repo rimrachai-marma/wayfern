@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wayfern/data/repositories/repository_providers.dart';
 import 'package:wayfern/domain/models/destination.dart';
@@ -27,6 +29,8 @@ class TripViewModel extends Notifier<TripState?> {
         .firstOrNull;
     if (trip == null) return null;
     final destinations = ref.watch(destinationRepositoryProvider);
+    // The list of places to add needs every place.
+    scheduleMicrotask(() => unawaited(destinations.loadAll()));
     return (
       trip: trip,
       days: [

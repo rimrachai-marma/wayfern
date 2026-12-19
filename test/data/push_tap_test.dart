@@ -27,6 +27,12 @@ void main() {
     expect(tap, isA<OpenCommunity>());
   });
 
+  test('an offer alert opens the notifications list', () {
+    final tap = PushService.tapFromData({'type': 'offer'});
+
+    expect(tap, isA<OpenNotifications>());
+  });
+
   test('an alert that asks for nothing known opens nothing', () {
     expect(PushService.tapFromData({}), isNull);
   });

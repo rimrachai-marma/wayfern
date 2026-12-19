@@ -20,6 +20,11 @@ class OpenCommunity extends PushTap {
   const OpenCommunity();
 }
 
+/// Open the notifications list, where the new offer is.
+class OpenNotifications extends PushTap {
+  const OpenNotifications();
+}
+
 /// Talks to Firebase Cloud Messaging, which delivers notifications to phones.
 ///
 /// Uses `getToken`, which this Firebase version marks deprecated in favour of
@@ -131,6 +136,7 @@ class PushService {
   @visibleForTesting
   static PushTap? tapFromData(Map<String, dynamic> data) {
     if (data['type'] == 'comment') return const OpenCommunity();
+    if (data['type'] == 'offer') return const OpenNotifications();
     final id = data['partner_id'];
     if (id is! String) return null;
     final name = data['partner_name'];

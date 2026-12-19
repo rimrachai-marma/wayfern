@@ -170,10 +170,17 @@ Widget _forDestination(
 ) {
   return Consumer(
     builder: (context, ref, _) {
-      final destination = ref
-          .watch(destinationRepositoryProvider)
-          .findById(state.pathParameters['id']!);
+      final id = state.pathParameters['id']!;
+      final destinations = ref.watch(destinationRepositoryProvider);
+      final destination = destinations.findById(id);
       if (destination != null) return build(destination);
+      // Not on the device yet: it is being fetched.
+      if (destinations.isResolving(id)) {
+        return Scaffold(
+          appBar: AppBar(),
+          body: const Center(child: CircularProgressIndicator()),
+        );
+      }
       return _notFound();
     },
   );

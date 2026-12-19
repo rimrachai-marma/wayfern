@@ -19,6 +19,7 @@ void main() {
         .read(locationRepositoryProvider.notifier)
         .choose(const UserLocation(lat: 48.85, lng: 2.35, label: 'Paris'));
 
+    await pumpEventQueue();
     final home = container.read(homeViewModelProvider);
 
     expect(home.nearby, hasLength(6));

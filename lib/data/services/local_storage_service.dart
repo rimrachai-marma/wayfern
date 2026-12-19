@@ -28,6 +28,7 @@ class SharedPreferencesStorageService implements LocalStorageService {
   static const _keys = {
     'onboardingDone',
     'savedDestinations',
+    'savedDestinationCards',
     'savedCountries',
     'savedCategories',
     'savedListings',

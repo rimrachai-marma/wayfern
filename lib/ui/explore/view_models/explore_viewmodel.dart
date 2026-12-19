@@ -40,13 +40,14 @@ class ExploreState {
 
   ExploreState copyWith({
     String? category,
+    List<CountryInfo>? countries,
     List<Destination>? popular,
     bool? hasMore,
     bool? loading,
     bool? loadingMore,
   }) => ExploreState(
     category: category ?? this.category,
-    countries: countries,
+    countries: countries ?? this.countries,
     popular: popular ?? this.popular,
     hasMore: hasMore ?? this.hasMore,
     loading: loading ?? this.loading,
@@ -65,11 +66,22 @@ class ExploreViewModel extends Notifier<ExploreState> {
 
   @override
   ExploreState build() {
+    // The country row counts every place, which arrive after the screen opens.
+    ref.listen(destinationRepositoryProvider, (_, repository) {
+      state = state.copyWith(
+        countries: _countries(
+          repository.destinations,
+          ref.read(countryRepositoryProvider).countries,
+        ),
+      );
+    });
+    final destinations = ref.read(destinationRepositoryProvider);
+    Future.microtask(() => unawaited(destinations.loadAll()));
     Future.microtask(() => _load(allCategory));
     return ExploreState(
       category: allCategory,
       countries: _countries(
-        ref.read(destinationRepositoryProvider).destinations,
+        destinations.destinations,
         ref.read(countryRepositoryProvider).countries,
       ),
       loading: true,

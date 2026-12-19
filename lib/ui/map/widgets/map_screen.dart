@@ -43,9 +43,9 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     _centerOnSelected();
   }
 
-  void _filter({String? query, String? category}) {
-    _viewModel.filter(query: query, category: category);
-    _centerOnSelected();
+  Future<void> _filter({String? query, String? category}) async {
+    await _viewModel.filter(query: query, category: category);
+    if (mounted) _centerOnSelected();
   }
 
   /// Without a location yet, asks for one instead.
@@ -113,7 +113,8 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                       padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
                       child: TextField(
                         textInputAction: TextInputAction.search,
-                        onSubmitted: (value) => _filter(query: value),
+                        onSubmitted: (value) =>
+                            unawaited(_filter(query: value)),
                         decoration: const InputDecoration(
                           hintText: 'Search the map',
                           prefixIcon: Icon(Icons.search),
@@ -122,7 +123,8 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                     ),
                     CategoryChips(
                       selected: state.category,
-                      onSelected: (value) => _filter(category: value),
+                      onSelected: (value) =>
+                          unawaited(_filter(category: value)),
                     ),
                     const Spacer(),
                     Align(

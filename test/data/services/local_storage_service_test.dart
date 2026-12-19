@@ -14,6 +14,7 @@ void main() {
 
     for (final key in [
       'savedDestinations',
+      'savedDestinationCards',
       'savedCountries',
       'savedCategories',
       'savedListings',

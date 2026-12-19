@@ -56,6 +56,7 @@ class SearchState {
     String? query,
     String? category,
     double? maxPrice,
+    ({double min, double max})? priceRange,
     SortBy? sort,
     List<String>? recentSearches,
     List<Destination>? results,
@@ -67,7 +68,7 @@ class SearchState {
     query: query ?? this.query,
     category: category ?? this.category,
     maxPrice: maxPrice ?? this.maxPrice,
-    priceRange: priceRange,
+    priceRange: priceRange ?? this.priceRange,
     sort: sort ?? this.sort,
     recentSearches: recentSearches ?? this.recentSearches,
     results: results ?? this.results,
@@ -101,10 +102,22 @@ class SearchViewModel extends Notifier<SearchState> {
       ..listen(historyRepositoryProvider, (_, history) {
         state = state.copyWith(recentSearches: history.searches);
       })
+      // The slider needs the prices of every place, which arrive after the
+      // screen opens.
+      ..listen(destinationRepositoryProvider, (_, repository) {
+        final range = priceRangeOf(repository.destinations);
+        if (range == state.priceRange) return;
+        state = state.copyWith(
+          priceRange: range,
+          maxPrice: state.anyPrice
+              ? range.max
+              : state.maxPrice.clamp(range.min, range.max).toDouble(),
+        );
+      })
       ..onDispose(() => _typing?.cancel());
-    final range = priceRangeOf(
-      ref.read(destinationRepositoryProvider).destinations,
-    );
+    final destinations = ref.read(destinationRepositoryProvider);
+    final range = priceRangeOf(destinations.destinations);
+    Future.microtask(() => unawaited(destinations.loadAll()));
     Future.microtask(_search);
     return SearchState(
       query: args.query,

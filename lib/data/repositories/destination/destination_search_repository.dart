@@ -37,6 +37,13 @@ abstract class DestinationSearchRepository {
     bool offline = false,
   });
 
+  /// Up to a couple of hundred places for the map, matching [text] and
+  /// [category]. The map has no pages: it draws them all as pins.
+  Future<List<Destination>> mapPlaces({
+    String text = '',
+    String category = allCategory,
+  });
+
   /// The places of a home screen [section], best match first, from [offset]
   /// on. [from] is where the user is, and [viewed] the places looked at, most
   /// recent first. Nearby has nothing without [from].

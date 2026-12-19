@@ -32,6 +32,16 @@ class DestinationSearchRepositoryLocal implements DestinationSearchRepository {
   }
 
   @override
+  Future<List<Destination>> mapPlaces({
+    String text = '',
+    String category = allCategory,
+  }) async => searchDestinations(
+    _destinations.destinations,
+    query: text,
+    category: category,
+  );
+
+  @override
   Future<SearchPage> section(
     DestinationSection section, {
     String category = allCategory,

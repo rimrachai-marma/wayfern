@@ -254,6 +254,35 @@ class FakeSupabaseService extends Fake implements SupabaseService {
     ];
   }
 
+  /// Destination cards as the database view returns them.
+  final cards = <Map<String, dynamic>>[];
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchDestinationCards() async {
+    _checkOnline();
+    return [
+      for (final row in cards) {...row},
+    ];
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchDestinationCardsByIds(
+    List<String> ids,
+  ) async {
+    _checkOnline();
+    return [
+      for (final row in cards.where((row) => ids.contains(row['id']))) {...row},
+    ];
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchDestinationCard(String id) async {
+    _checkOnline();
+    return [
+      for (final row in cards.where((row) => row['id'] == id)) {...row},
+    ];
+  }
+
   @override
   Future<List<Map<String, dynamic>>> fetchDestinations() async {
     _checkOnline();

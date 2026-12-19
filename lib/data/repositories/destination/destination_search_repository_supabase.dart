@@ -1,11 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:wayfern/data/repositories/destination/destination_search_repository.dart';
+import 'package:wayfern/data/services/destination_card.dart';
 import 'package:wayfern/data/services/supabase_service.dart';
 import 'package:wayfern/domain/models/destination.dart';
-import 'package:wayfern/domain/models/destination_image.dart';
 import 'package:wayfern/domain/models/user_location.dart';
 import 'package:wayfern/domain/use_cases/destination_sections.dart';
+import 'package:wayfern/domain/use_cases/search_destinations.dart';
 
 /// Lets the database filter, sort and cut the results into pages (the
 /// `search_destinations` function in supabase/destination_images.sql), so the
@@ -15,12 +16,42 @@ class DestinationSearchRepositorySupabase
   DestinationSearchRepositorySupabase({
     required this._supabase,
     required this._fallback,
+    this.remember,
   });
 
   final SupabaseService _supabase;
 
   /// Used when the database cannot be reached.
   final DestinationSearchRepository _fallback;
+
+  /// Told about every row that arrives, so the places can be found again by id
+  /// without asking the database.
+  final void Function(List<Map<String, dynamic>> rows)? remember;
+
+  static const _mapLimit = 200;
+
+  @override
+  Future<List<Destination>> mapPlaces({
+    String text = '',
+    String category = allCategory,
+  }) async {
+    try {
+      final rows = await _supabase
+          .searchDestinations(
+            text: text,
+            category: category,
+            sort: SortBy.popularity.name,
+            limit: _mapLimit,
+            offset: 0,
+          )
+          .timeout(const Duration(seconds: 8));
+      remember?.call(rows);
+      return [for (final row in rows) destinationFromCard(row)];
+    } on Exception catch (error) {
+      debugPrint('Could not load the map places: $error');
+      return _fallback.mapPlaces(text: text, category: category);
+    }
+  }
 
   @override
   Future<SearchPage> search(
@@ -44,8 +75,9 @@ class DestinationSearchRepositorySupabase
             offset: offset,
           )
           .timeout(const Duration(seconds: 8));
+      remember?.call(rows);
       return SearchPage([
-        for (final row in rows.take(size)) _destination(row),
+        for (final row in rows.take(size)) destinationFromCard(row),
       ], hasMore: rows.length > size);
     } on Exception catch (error) {
       // Only a new search changes over to the copy on the device: a later page
@@ -98,7 +130,8 @@ class DestinationSearchRepositorySupabase
             onlyReviewed: section == DestinationSection.favorites,
           )
           .timeout(const Duration(seconds: 8));
-      final places = [for (final row in rows) _destination(row)];
+      remember?.call(rows);
+      final places = [for (final row in rows) destinationFromCard(row)];
       if (section == DestinationSection.nearby) {
         return _nearby(places, from!, offset);
       }
@@ -140,16 +173,4 @@ class DestinationSearchRepositorySupabase
     }
     return SearchPage(places.take(outside < size ? outside : size).toList());
   }
-
-  Destination _destination(Map<String, dynamic> row) =>
-      Destination.fromJson(row)
-          .withImages([
-            for (final photo in row['photos'] as List<dynamic>? ?? const [])
-              DestinationImage.fromJson(photo as Map<String, dynamic>),
-          ])
-          .withStay(
-            price: (row['price'] as num).toInt(),
-            discount: (row['discount'] as num).toInt(),
-            priceAfterOffer: (row['price_after_offer'] as num).toDouble(),
-          );
 }

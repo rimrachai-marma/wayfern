@@ -62,6 +62,7 @@ class _PushListenerState extends ConsumerState<PushListener> {
             partnerName,
           ),
           OpenCommunity() => Routes.community,
+          OpenNotifications() => Routes.notifications,
         };
         unawaited(router.push(path));
         return;

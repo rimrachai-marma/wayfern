@@ -67,6 +67,29 @@ Then build the Android app as usual:
 flutter build apk --release --dart-define-from-file=supabase.env.json
 ```
 
+## 5. Alerts for new offers (optional)
+
+Offers are added in the dashboard, not from the app, so the app cannot ask for
+an alert. A **database webhook** does it instead: when an offer is added or
+switched on, Supabase calls the same function, and every saved phone gets an
+alert ("Summer sale: 20% off everywhere"). Tapping it opens the notifications
+list.
+
+1. Deploy the latest [`push-message`](../supabase/functions/push-message/index.ts)
+   again (Edge Functions > push-message > Code > paste the whole file > Deploy).
+2. **Database > Webhooks > Create a new hook** (it may be under
+   **Integrations > Database Webhooks**):
+   - Name: `offer-alerts`
+   - Table: `offers`
+   - Events: **Insert** and **Update**
+   - Type: **Supabase Edge Functions**, and pick `push-message`
+   - Method: `POST`. Leave the headers as they are: the dashboard adds the
+     key that proves the call is yours.
+3. Click **Create webhook**.
+
+Without the webhook everything else still works; offers then only appear in
+the in-app Notifications list.
+
 ## Trying it
 
 Install the app on a phone and sign in. Allow notifications when asked. From

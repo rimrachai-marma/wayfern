@@ -1,10 +1,15 @@
-// Supabase Edge Function: alerts a person's phone about something new for them:
-// a private message sent to them, or a comment on their community post.
+// Supabase Edge Function: alerts phones about something new:
+// a private message sent to someone, a comment on their community post, or a
+// new offer (everyone).
 //
 // The app calls it right after sending a message or comment, with either
 // { message_id } or { comment_id }. It checks that the caller really wrote it,
 // finds the right person's phones, and asks Firebase (FCM) to show a
 // notification on each of them.
+//
+// Offers are not sent from the app. A database webhook on the offers table
+// calls this function when an offer is added or switched on (see
+// docs/push-notifications.md), and every saved phone gets an alert.
 //
 // Deploy it in the dashboard: Edge Functions > Deploy a new function > name it
 // `push-message` > paste this file. Then add the secret it needs under
@@ -28,8 +33,49 @@ function reply(body: unknown, status = 200): Response {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   try {
-    const { message_id, comment_id } = await req.json();
+    const payload = await req.json();
+    const { message_id, comment_id } = payload;
     const url = Deno.env.get('SUPABASE_URL')!;
+
+    // A database webhook about an offer. It proves who it is with the service
+    // role key, which only this project knows.
+    if (payload.table === 'offers' && payload.record) {
+      const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+      if (req.headers.get('Authorization') !== `Bearer ${serviceKey}`) {
+        return reply({ error: 'Not allowed' }, 401);
+      }
+      const offer = payload.record;
+      const today = new Date().toISOString().slice(0, 10);
+      const justStarted =
+        offer.is_active &&
+        !(payload.type === 'UPDATE' && payload.old_record?.is_active) &&
+        (!offer.ends_on || offer.ends_on >= today);
+      if (!justStarted) return reply({ sent: 0 });
+      const admin = createClient(url, serviceKey);
+      let place: string | null = null;
+      if (offer.scope === 'country') {
+        const { data } = await admin
+          .from('countries').select('name').eq('id', offer.country_id).maybeSingle();
+        place = data?.name ?? null;
+      } else if (offer.scope === 'destination') {
+        const { data } = await admin
+          .from('destinations').select('name').eq('id', offer.destination_id).maybeSingle();
+        place = data?.name ?? null;
+      }
+      const { data: devices } = await admin
+        .from('device_tokens').select('token').limit(1000);
+      if (!devices || devices.length === 0) return reply({ sent: 0 });
+      const sent = await pushToDevices(
+        admin,
+        devices.map((d) => d.token as string),
+        {
+          title: String(offer.name),
+          body: `${offer.percent}% off ${place ? 'in ' + place : 'everywhere'}`,
+          data: { type: 'offer' },
+        },
+      );
+      return reply({ sent });
+    }
 
     // 1. Who is asking? Act as the caller, so the database applies its rules.
     const asCaller = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, {
@@ -119,48 +165,68 @@ Deno.serve(async (req) => {
     if (!devices || devices.length === 0) return reply({ sent: 0 });
 
     // 4. Ask Firebase to show the notification on each phone.
-    const account = JSON.parse(Deno.env.get('FIREBASE_SERVICE_ACCOUNT')!);
-    const accessToken = await googleAccessToken(account);
-    let sent = 0;
-    for (const { token } of devices) {
-      const res = await fetch(
-        `https://fcm.googleapis.com/v1/projects/${account.project_id}/messages:send`,
-        {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            message: {
-              token,
-              notification: {
-                title: alert.title,
-                body: alert.body.slice(0, 120),
-              },
-              // Read by the app when the notification is tapped.
-              data: alert.data,
-              android: { priority: 'HIGH' },
-            },
-          }),
-        },
-      );
-      console.log('Firebase answered', res.status);
-      if (res.ok) {
-        sent++;
-      } else if (res.status === 404) {
-        // The app was uninstalled: forget that phone.
-        await admin.from('device_tokens').delete().eq('token', token);
-      } else {
-        console.error('FCM refused', res.status, await res.text());
-      }
-    }
+    const sent = await pushToDevices(
+      admin,
+      devices.map((d) => d.token as string),
+      alert,
+    );
     return reply({ sent });
   } catch (error) {
     console.error(error);
     return reply({ error: String(error) }, 500);
   }
 });
+
+// Asks Firebase to show [alert] on each phone, a few at a time. Returns how
+// many it was sent to. A phone Firebase no longer knows is forgotten.
+async function pushToDevices(
+  admin: ReturnType<typeof createClient>,
+  tokens: string[],
+  alert: { title: string; body: string; data: Record<string, string> },
+): Promise<number> {
+  const account = JSON.parse(Deno.env.get('FIREBASE_SERVICE_ACCOUNT')!);
+  const accessToken = await googleAccessToken(account);
+  let sent = 0;
+  const batch = 20;
+  for (let start = 0; start < tokens.length; start += batch) {
+    await Promise.all(
+      tokens.slice(start, start + batch).map(async (token) => {
+        const res = await fetch(
+          `https://fcm.googleapis.com/v1/projects/${account.project_id}/messages:send`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              message: {
+                token,
+                notification: {
+                  title: alert.title,
+                  body: alert.body.slice(0, 120),
+                },
+                // Read by the app when the notification is tapped.
+                data: alert.data,
+                android: { priority: 'HIGH' },
+              },
+            }),
+          },
+        );
+        console.log('Firebase answered', res.status);
+        if (res.ok) {
+          sent++;
+        } else if (res.status === 404) {
+          // The app was uninstalled: forget that phone.
+          await admin.from('device_tokens').delete().eq('token', token);
+        } else {
+          console.error('FCM refused', res.status, await res.text());
+        }
+      }),
+    );
+  }
+  return sent;
+}
 
 // Google's APIs want a short-lived access token. It is made by signing a small
 // JSON Web Token with the service account's private key and trading it in.

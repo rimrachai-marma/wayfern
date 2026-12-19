@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wayfern/data/repositories/auth/auth_repository.dart';
 import 'package:wayfern/data/repositories/auth/auth_repository_local.dart';
@@ -21,9 +23,11 @@ import 'package:wayfern/data/repositories/destination/destination_image_reposito
 import 'package:wayfern/data/repositories/destination/destination_repository.dart';
 import 'package:wayfern/data/repositories/destination/destination_repository_local.dart';
 import 'package:wayfern/data/repositories/destination/destination_repository_supabase.dart';
+import 'package:wayfern/data/repositories/destination/destination_revision.dart';
 import 'package:wayfern/data/repositories/destination/destination_search_repository.dart';
 import 'package:wayfern/data/repositories/destination/destination_search_repository_local.dart';
 import 'package:wayfern/data/repositories/destination/destination_search_repository_supabase.dart';
+import 'package:wayfern/data/repositories/destination/destination_snapshot.dart';
 import 'package:wayfern/data/repositories/destination/imaged_destination_repository.dart';
 import 'package:wayfern/data/repositories/destination/priced_destination_repository.dart';
 import 'package:wayfern/data/repositories/destination/rated_destination_repository.dart';
@@ -63,6 +67,7 @@ import 'package:wayfern/domain/models/app_notification.dart';
 import 'package:wayfern/domain/models/booking.dart';
 import 'package:wayfern/domain/models/destination.dart';
 import 'package:wayfern/domain/models/direct_message.dart';
+import 'package:wayfern/domain/models/review.dart';
 import 'package:wayfern/domain/models/trip.dart';
 
 /// Replaced with the Supabase version by createOverrides.
@@ -85,6 +90,12 @@ final catalogueRepositoryProvider = Provider<DestinationRepository>((ref) {
       : DestinationRepositorySupabase(
           supabase: supabase,
           storage: ref.watch(localStorageServiceProvider),
+          // Places that arrived after the start: redraw what shows them.
+          onChanged: () {
+            if (ref.mounted) {
+              ref.read(destinationRevisionProvider.notifier).bump();
+            }
+          },
         );
 });
 
@@ -127,10 +138,37 @@ final countryRepositoryProvider = Provider<CountryRepository>((ref) {
         );
 });
 
-/// The destinations the screens use. The "from" price and offer come from the
-/// hotel listings, and the rating and review count from the reviews, so they
+/// The destinations the screens use.
+///
+/// With the database, each one arrives with its rating, "from" price, offer and
+/// photos already worked out, and after the user writes or removes a review the
+/// place is fetched again to get its new rating. Without it (demo mode) the
+/// numbers are worked out here from the sample listings and reviews, so they
 /// change as soon as someone writes a review.
 final destinationRepositoryProvider = Provider<DestinationRepository>((ref) {
+  if (ref.watch(supabaseServiceProvider) != null) {
+    final catalogue = ref.watch(catalogueRepositoryProvider);
+    ref.watch(destinationRevisionProvider);
+    ref.listen(reviewRepositoryProvider.select((reviews) => reviews.mine), (
+      before,
+      after,
+    ) {
+      String key(Review r) => '${r.destinationId}|${r.rating}|${r.comment}';
+      final was = {...?before?.map(key)};
+      final now = {...after.map(key)};
+      final changed = was.union(now).difference(was.intersection(now));
+      for (final id in {for (final k in changed) k.split('|').first}) {
+        unawaited(
+          catalogue.refresh(id).then((_) {
+            if (ref.mounted) {
+              ref.read(destinationRevisionProvider.notifier).bump();
+            }
+          }),
+        );
+      }
+    });
+    return DestinationSnapshot(catalogue);
+  }
   final reviews = ref.watch(reviewRepositoryProvider);
   return RatedDestinationRepository(
     PricedDestinationRepository(
@@ -158,6 +196,7 @@ final destinationSearchRepositoryProvider =
           : DestinationSearchRepositorySupabase(
               supabase: supabase,
               fallback: local,
+              remember: ref.watch(catalogueRepositoryProvider).remember,
             );
     });
 

@@ -66,6 +66,20 @@ class SupabaseService {
   Future<List<Map<String, dynamic>>> fetchDestinations() =>
       _client.from('destinations').select(destinationSelect);
 
+  /// Every destination as the `destination_cards` view has it: with its rating,
+  /// review count, "from" price, best offer and photos already worked out.
+  Future<List<Map<String, dynamic>>> fetchDestinationCards() =>
+      _client.from('destination_cards').select();
+
+  /// The cards of these destinations only.
+  Future<List<Map<String, dynamic>>> fetchDestinationCardsByIds(
+    List<String> ids,
+  ) => _client.from('destination_cards').select().inFilter('id', ids);
+
+  /// One destination's card, as a list that is empty when it does not exist.
+  Future<List<Map<String, dynamic>>> fetchDestinationCard(String id) =>
+      _client.from('destination_cards').select().eq('id', id);
+
   /// One page of the destinations that match, filtered and sorted by the
   /// database. [sort] is "popularity", "rating", "price", "distance" or
   /// "recommended". The last two need [from], and "recommended" also looks at

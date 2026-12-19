@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wayfern/data/repositories/repository_providers.dart';
+import 'package:wayfern/data/services/service_providers.dart';
 
 final splashViewModelProvider =
     NotifierProvider.autoDispose<SplashViewModel, void>(SplashViewModel.new);
@@ -18,7 +19,9 @@ class SplashViewModel extends Notifier<void> {
     ref.read(categoryRepositoryProvider).load(),
     ref.read(listingRepositoryProvider).load(),
     ref.read(offerRepositoryProvider).load(),
-    ref.read(destinationImageRepositoryProvider).load(),
+    // With the database, the photos come with each destination.
+    if (ref.read(supabaseServiceProvider) == null)
+      ref.read(destinationImageRepositoryProvider).load(),
     Future<void>.delayed(minimumDuration),
   ]);
 }
