@@ -34,13 +34,16 @@ such as the community feed and the map, have changed since they were taken.
 **Discover**
 
 - Home screen with Nearby Destinations, Recommended Places and Traveler Favorites
+  (6 places each, asked of the database; "See all" loads 20 at a time as you
+  scroll)
 - Recommendations that weigh the places you viewed (and their neighbours),
   ratings and how far away each one is
 - Your location from the device, or a city you search for. The app asks for one
   when it can't find you; it never assumes a place
 - Explore, and search with filters and history
-- Map with destination markers and a dot for where you are (OpenStreetMap, no
-  API key needed)
+- Map with destination markers (the database sends the ones matching your
+  search and category) and a dot for where you are (OpenStreetMap, no API key
+  needed)
 - Destination details with photos, weather and a 5-day forecast from
   [Open-Meteo](https://open-meteo.com) (free for non-commercial use), and reviews
 - Tap a destination's map to open it in your phone's map app
@@ -57,8 +60,8 @@ such as the community feed and the map, have changed since they were taken.
 **Community and chat**
 
 - Community feed with up to 6 photos on a post (cropped square or portrait),
-  likes, nested comment replies, a report button and editing your own post's text and photos; it loads 20 posts at a time,
-  with "Load more" for older ones
+  likes, nested comment replies, a report button and editing your own post's
+  text and photos; it loads 20 posts at a time, more as you scroll
 - Destination chat rooms load 50 messages at a time, with "Load older messages"
 - Search runs in the database, 20 places at a time, and uses the copy on the
   device without internet
@@ -69,8 +72,8 @@ such as the community feed and the map, have changed since they were taken.
 - Live chat room for each destination
 - Online status and a typing indicator in messages and chat rooms
 - Sent, delivered and "Seen" receipts on private messages
-- Push notifications for private messages and comments on your posts, on
-  Android (setup steps in
+- Push notifications for private messages, comments on your posts and new
+  offers, on Android (setup steps in
   [`docs/push-notifications.md`](docs/push-notifications.md))
 
 **Account and settings**
@@ -78,7 +81,10 @@ such as the community feed and the map, have changed since they were taken.
 - Splash screen, onboarding, login, registration and guest mode
 - "Continue with Google" through Supabase (setup steps in
   [`docs/google-login.md`](docs/google-login.md))
-- Notifications and profile
+- Notifications: a real list of new messages, comments on your posts and new
+  offers, updating live, with unread dots and "mark all read"
+- Plain-language error messages on the login and register screens
+- Profile
 - Light and dark themes, following the device or your choice in Settings
 - Optional fingerprint lock (Settings > Privacy), checked with `local_auth`
 
@@ -147,7 +153,8 @@ valid email can log in.
    private one-to-one messages with photos, then
    [`supabase/live_chat.sql`](supabase/live_chat.sql) for online status, the
    typing indicator, delivery ticks and "Seen". Run
-   [`supabase/push.sql`](supabase/push.sql) too if you want phone alerts (see
+   [`supabase/push.sql`](supabase/push.sql) too: it creates the in-app
+   Notifications list, and the phone alerts use it (see
    [`docs/push-notifications.md`](docs/push-notifications.md)).
    Also run [`supabase/bookings.sql`](supabase/bookings.sql),
    [`supabase/trips.sql`](supabase/trips.sql),
@@ -160,9 +167,14 @@ valid email can log in.
    its cheapest hotel), then [`supabase/offers.sql`](supabase/offers.sql) for
    sales: one offer can cover every place, one country or one destination, with
    start and end dates, and the biggest running offer wins. Run
-   [`supabase/destination_images.sql`](supabase/destination_images.sql) for the
-   photos of each destination: the first photo is the cover, all of them show
-   in a swipeable slider (add and reorder them in `destination_images`).
+   [`supabase/destination_images.sql`](supabase/destination_images.sql) **last,
+   after listings, offers and reviews**. The app needs it: it creates the
+   `destination_cards` view, which gives every destination its rating, review
+   count, "From" price, offer and photos, plus the `search_destinations`
+   function that Home, Map, Explore and Search use. It also holds the photos of
+   each destination: the first photo is the cover, all of them show in a
+   swipeable slider (add and reorder them in `destination_images`). Run it
+   again whenever the file changes; it is safe to repeat.
    See [Countries, cities and ratings](#countries-cities-and-ratings) for
    editing places.
 5. Start the app with it:
@@ -188,9 +200,14 @@ inside its country. Edit them in the Table Editor (or from an admin app):
   left out.
 - Pick a `city_id` and a `category_id` on a destination. Its country is filled
   in from the city, and the currency and languages come from the country.
-- **Ratings** are never typed in. The app works each destination's average and
-  review count out from the `reviews` table, so they change the moment someone
-  writes or deletes a review. A destination nobody reviewed shows "New".
+- **Ratings** are never typed in. The database works each destination's average
+  and review count out from the `reviews` table (the `destination_cards` view),
+  and the app fetches that place again after you write or delete a review. A
+  destination nobody reviewed shows "New".
+- The app downloads no places at startup. It reads its saved copy, then fetches
+  what a screen needs (a page of results, or one place opened by link). Explore's
+  country row, the Search price slider and the trip planner fetch every place
+  once when opened.
 
 ## Learning: connect with a REST API
 

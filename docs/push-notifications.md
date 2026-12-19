@@ -1,9 +1,10 @@
 # Setting up push notifications
 
-When someone sends you a private message, or comments on your community post,
-and Wayfern is closed or in the background, your phone shows a notification.
-Tapping a message alert opens that conversation; tapping a comment alert opens
-the community feed. This works on **Android**. (iPhones need a paid Apple Developer account, so they
+When someone sends you a private message, comments on your community post, or
+a new offer starts, and Wayfern is closed or in the background, your phone shows
+a notification. Tapping a message alert opens that conversation; tapping a
+comment alert opens the community feed; tapping an offer alert opens the
+Notifications list. This works on **Android**. (iPhones need a paid Apple Developer account, so they
 are not covered.)
 
 How it fits together:
@@ -15,6 +16,8 @@ How it fits together:
 3. The function checks that you really wrote it, works out who to alert (the
    message's recipient, or the post's author, never yourself), looks up their
    phones, and asks Firebase to show a notification on each one.
+4. Offers are added in the dashboard, so a database webhook calls the same
+   function instead (step 5, optional).
 
 You need to set up four things, once. Keys go only into the Supabase and
 Firebase dashboards, never into Git.

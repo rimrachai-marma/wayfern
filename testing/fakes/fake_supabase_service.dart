@@ -14,7 +14,6 @@ class FakeSupabaseService extends Fake implements SupabaseService {
   final trips = <Map<String, dynamic>>[];
   final reviews = <Map<String, dynamic>>[];
   final favorites = <String>{};
-  final destinations = <Map<String, dynamic>>[];
   final posts = <Map<String, dynamic>>[];
   final photos = <String>{};
   final messages = <Map<String, dynamic>>[];
@@ -280,14 +279,6 @@ class FakeSupabaseService extends Fake implements SupabaseService {
     _checkOnline();
     return [
       for (final row in cards.where((row) => row['id'] == id)) {...row},
-    ];
-  }
-
-  @override
-  Future<List<Map<String, dynamic>>> fetchDestinations() async {
-    _checkOnline();
-    return [
-      for (final row in destinations) {...row},
     ];
   }
 

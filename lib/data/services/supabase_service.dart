@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:wayfern/config/environment.dart';
-import 'package:wayfern/data/services/destination_row.dart';
 import 'package:wayfern/data/services/live_channel.dart';
 import 'package:wayfern/domain/models/message.dart';
 import 'package:wayfern/domain/models/post.dart';
@@ -62,9 +61,6 @@ class SupabaseService {
       _client.auth.onAuthStateChange.map((change) => change.session?.user);
 
   Future<void> signOut() => _client.auth.signOut();
-
-  Future<List<Map<String, dynamic>>> fetchDestinations() =>
-      _client.from('destinations').select(destinationSelect);
 
   /// Every destination as the `destination_cards` view has it: with its rating,
   /// review count, "from" price, best offer and photos already worked out.
