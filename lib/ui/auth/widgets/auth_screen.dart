@@ -4,6 +4,7 @@ import 'package:wayfern/ui/auth/view_models/auth_viewmodel.dart';
 import 'package:wayfern/ui/auth/widgets/auth_field.dart';
 import 'package:wayfern/ui/core/themes/theme_context.dart';
 import 'package:wayfern/ui/core/ui/snackbar.dart';
+import 'package:wayfern/utils/error_messages.dart';
 import 'package:wayfern/utils/result.dart';
 import 'package:wayfern/utils/validators.dart';
 
@@ -48,7 +49,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     final result = await _viewModel.signIn(_email.text.trim(), _password.text);
     if (!mounted) return;
     if (result case Failure(:final error)) {
-      showMessage(context, 'Could not sign in: $error');
+      showMessage(context, friendlyError(error));
     }
   }
 
@@ -56,7 +57,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     final result = await _viewModel.signInWithGoogle();
     if (!mounted) return;
     if (result case Failure(:final error)) {
-      showMessage(context, 'Could not start Google sign-in: $error');
+      showMessage(
+        context,
+        'Could not start Google sign-in. ${friendlyError(error)}',
+      );
     }
   }
 
@@ -75,7 +79,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     if (!mounted) return;
     switch (result) {
       case Failure(:final error):
-        showMessage(context, 'Could not register: $error');
+        showMessage(context, friendlyError(error));
       case Ok(value: true):
         showMessage(context, 'Check your email to confirm your account');
         _viewModel.showSignIn();
@@ -91,7 +95,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     final result = await _viewModel.resetPassword(_email.text.trim());
     if (!mounted) return;
     showMessage(context, switch (result) {
-      Failure(:final error) => 'Could not send email: $error',
+      Failure(:final error) => friendlyError(error),
       Ok() => 'Password reset email sent',
     });
   }
